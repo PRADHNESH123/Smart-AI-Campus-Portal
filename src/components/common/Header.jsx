@@ -9,8 +9,6 @@ import {
   LogOut,
   Menu,
   Sparkles,
-  ShieldCheck,
-  Briefcase,
   Megaphone
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -429,58 +427,6 @@ export default function Header({ pageTitle = 'Dashboard' }) {
                   <HelpCircle size={16} color="var(--slate-500)" />
                   Help & Support
                 </button>
-
-                <div style={{ borderTop: '1px solid var(--slate-100)', marginTop: '0.3rem', paddingTop: '0.3rem' }}>
-                  <button
-                    onClick={() => {
-                      setDropdownOpen(false);
-                      navigate('/hod/login');
-                    }}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.65rem',
-                      padding: '0.6rem 0.8rem',
-                      borderRadius: 'var(--radius-sm)',
-                      fontSize: '0.85rem',
-                      color: '#6d28d9',
-                      fontWeight: 600,
-                      textAlign: 'left',
-                      transition: 'background 0.15s ease'
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f5f3ff')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                  >
-                    <ShieldCheck size={16} color="#7c3aed" />
-                    HOD Portal
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setDropdownOpen(false);
-                      navigate('/faculty/login');
-                    }}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.65rem',
-                      padding: '0.6rem 0.8rem',
-                      borderRadius: 'var(--radius-sm)',
-                      fontSize: '0.85rem',
-                      color: '#047857',
-                      fontWeight: 600,
-                      textAlign: 'left',
-                      transition: 'background 0.15s ease'
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#ecfdf5')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                  >
-                    <Briefcase size={16} color="#059669" />
-                    Faculty Portal
-                  </button>
-                </div>
               </div>
 
               {/* Logout button */}

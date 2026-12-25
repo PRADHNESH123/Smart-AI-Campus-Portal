@@ -1682,21 +1682,6 @@ export default function HodDashboardPage() {
             </div>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:'0.75rem' }}>
-            <button
-              onClick={() => navigate('/student/dashboard')}
-              style={{
-                display:'flex', alignItems:'center', gap:'0.35rem',
-                padding:'0.45rem 0.85rem', borderRadius:8, background:'#eff6ff',
-                border:'1px solid #bfdbfe', color:'#1d4ed8', fontSize:'0.78rem',
-                fontWeight:700, cursor:'pointer', transition:'background 0.2s'
-              }}
-              onMouseEnter={e => e.currentTarget.style.background='#dbeafe'}
-              onMouseLeave={e => e.currentTarget.style.background='#eff6ff'}
-              title="Open Student Portal"
-            >
-              <span>Student Portal</span>
-              <span style={{ fontSize:'0.85rem' }}>↗</span>
-            </button>
             <div style={{ textAlign:'right', display:'flex', flexDirection:'column' }}>
               <span style={{ fontSize:'0.85rem', fontWeight:700, color:'var(--slate-800)' }}>{hod.name}</span>
               <span style={{ fontSize:'0.72rem', color:'var(--slate-500)' }}>{hod.department}</span>
