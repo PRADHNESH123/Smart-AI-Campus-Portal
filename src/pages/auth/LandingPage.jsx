@@ -9,9 +9,9 @@ import {
   Building2,
   Lock
 } from 'lucide-react';
-import { useRouter } from '../router';
-import UniversityLogo from '../components/common/UniversityLogo';
-import { demoCredentials } from '../data/mockData';
+import { useRouter } from '../../router';
+import UniversityLogo from '../../components/common/UniversityLogo';
+import { demoCredentials } from '../../data/mockData';
 
 export default function LandingPage() {
   const { navigate } = useRouter();

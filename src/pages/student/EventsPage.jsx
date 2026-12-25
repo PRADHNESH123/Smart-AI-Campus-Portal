@@ -12,7 +12,7 @@ import {
   Eye,
   X
 } from 'lucide-react';
-import { usePortal } from '../context/PortalContext';
+import { usePortal } from '../../context/PortalContext';
 
 export default function EventsPage() {
   const { events, openEventModal, toggleEventRegistration } = usePortal();

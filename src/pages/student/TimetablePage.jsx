@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Clock, Calendar, MapPin, User, Info } from 'lucide-react';
-import { timetableData } from '../data/mockData';
+import { timetableData } from '../../data/mockData';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const DAY_SHORT = { Monday: 'Mo', Tuesday: 'Tu', Wednesday: 'We', Thursday: 'Th', Friday: 'Fr' };

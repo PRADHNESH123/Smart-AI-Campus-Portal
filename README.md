@@ -93,22 +93,34 @@ Visit the portal at **`http://localhost:3000`** in your browser.
 ```
 Smart-AI-Campus-Portal/
 ├── backend/
-│   ├── agent_server.py      # FastAPI server & Google Antigravity Agent tools
-│   └── campus_data.json     # Mock database for students, timetable, leaves
+│   ├── agent_server.py      # FastAPI server & Google Antigravity Agent tools (local dev)
+│   └── campus_data.json     # Seed/reference data for local AI agent
 ├── public/
+│   ├── _redirects           # Netlify SPA routing rule
 │   ├── kare-crest.png       # Official University Crest
-│   └── favicon.ico
+│   ├── kare-logo.jpg
+│   └── kare-logo.png
 ├── src/
 │   ├── components/
-│   │   └── common/
-│   │       ├── CampusAIAssistant.jsx  # Floating AI chatbot drawer
-│   │       ├── UniversityLogo.jsx     # Brand logo component
-│   │       ├── Header.jsx
-│   │       └── Sidebar.jsx
-│   ├── pages/               # Student, Faculty, HOD, Timetable, Leave pages
-│   ├── App.jsx              # Application router & layout
-│   └── main.jsx
-├── start_portal.bat         # 1-click launch script
+│   │   ├── common/          # CampusAIAssistant, Header, Sidebar, Toast, UniversityLogo
+│   │   ├── events/          # EventDetailsModal
+│   │   └── faculty/         # Attendance, CreateAssignment, LeaveApprovals, Timetable
+│   ├── context/             # AuthContext, PortalContext (Supabase + Realtime sync)
+│   ├── data/                # mockData, hodMockData, kluKnowledgeBase
+│   ├── lib/                 # supabase.js, supabaseMappers.js
+│   ├── pages/
+│   │   ├── auth/            # LandingPage, Student/Faculty/HOD login pages
+│   │   ├── student/         # All 13 Student Portal pages
+│   │   ├── faculty/         # FacultyDashboardPage
+│   │   └── hod/             # HodDashboardPage
+│   ├── utils/               # audience.js (role & student year filtering helpers)
+│   ├── App.jsx              # Application layout & route switcher
+│   ├── index.css            # Brand design system styles
+│   ├── main.jsx             # React root entry point
+│   └── router.jsx           # Hash-based client router
+├── .env.example             # Sample frontend/backend env vars
+├── netlify.toml             # Netlify build & redirect config
+├── start_portal.bat         # 1-click launch script (Windows)
 ├── requirements.txt         # Python dependencies
 ├── package.json             # Node dependencies
 └── vite.config.js           # Vite configuration with API reverse proxy

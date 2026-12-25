@@ -16,8 +16,8 @@ import {
   MapPin,
   Clock
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { usePortal } from '../context/PortalContext';
+import { useAuth } from '../../context/AuthContext';
+import { usePortal } from '../../context/PortalContext';
 
 export default function StudentProfilePage() {
   const { studentProfile, updateProfile } = useAuth();

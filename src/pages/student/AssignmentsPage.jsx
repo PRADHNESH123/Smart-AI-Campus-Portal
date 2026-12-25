@@ -3,7 +3,7 @@ import {
   FileText, Clock, CheckCircle2, AlertCircle,
   Upload, Paperclip, Filter, ChevronRight, X, FileCheck
 } from 'lucide-react';
-import { usePortal } from '../context/PortalContext';
+import { usePortal } from '../../context/PortalContext';
 
 const statusStyles = {
   Pending: {

@@ -13,8 +13,8 @@ import {
   X,
   Eye
 } from 'lucide-react';
-import { usePortal } from '../context/PortalContext';
-import { useRouter } from '../router';
+import { usePortal } from '../../context/PortalContext';
+import { useRouter } from '../../router';
 
 export default function MyActivityPage() {
   const { events, activityLog, notifications, toggleEventRegistration, openEventModal } = usePortal();

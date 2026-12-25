@@ -3,7 +3,7 @@ import {
   BookOpen, Users, Clock, Award, CheckCircle2,
   ChevronDown, ChevronUp, Building, FlaskConical, BookMarked
 } from 'lucide-react';
-import { subjectsData } from '../data/mockData';
+import { subjectsData } from '../../data/mockData';
 
 export default function SubjectsPage() {
   const [expandedId, setExpandedId] = useState(null);

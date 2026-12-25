@@ -12,10 +12,10 @@ import {
   Filter,
   Megaphone
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { usePortal } from '../context/PortalContext';
-import { useRouter } from '../router';
-import { isVisibleToStudent } from '../utils/audience';
+import { useAuth } from '../../context/AuthContext';
+import { usePortal } from '../../context/PortalContext';
+import { useRouter } from '../../router';
+import { isVisibleToStudent } from '../../utils/audience';
 
 export default function NotificationsPage() {
   const { studentProfile } = useAuth();

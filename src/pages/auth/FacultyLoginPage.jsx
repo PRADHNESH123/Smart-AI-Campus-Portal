@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ShieldCheck,
+  Briefcase,
   Lock,
   UserCheck,
   Eye,
@@ -8,19 +8,19 @@ import {
   ArrowLeft,
   AlertCircle,
   KeyRound,
-  LogOut
+  CheckCircle
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useRouter } from '../router';
-import UniversityLogo from '../components/common/UniversityLogo';
-import { demoCredentials } from '../data/mockData';
+import { useAuth } from '../../context/AuthContext';
+import { useRouter } from '../../router';
+import UniversityLogo from '../../components/common/UniversityLogo';
+import { demoCredentials } from '../../data/mockData';
 
-export default function HodLoginPage() {
-  const { loginHod, currentUser, logout } = useAuth();
+export default function FacultyLoginPage() {
+  const { loginFaculty } = useAuth();
   const { navigate } = useRouter();
 
-  const [hodId, setHodId] = useState(demoCredentials.hod.hodId);
-  const [password, setPassword] = useState(demoCredentials.hod.password);
+  const [facultyId, setFacultyId] = useState(demoCredentials.faculty.facultyId);
+  const [password, setPassword] = useState(demoCredentials.faculty.password);
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -30,17 +30,17 @@ export default function HodLoginPage() {
     e.preventDefault();
     setErrorMessage('');
 
-    const res = loginHod(hodId, password);
+    const res = loginFaculty(facultyId, password);
     if (res.success) {
-      navigate('/hod/dashboard');
+      navigate('/faculty/dashboard');
     } else {
-      setErrorMessage(res.message || 'Invalid HOD credentials.');
+      setErrorMessage(res.message || 'Invalid Faculty credentials.');
     }
   };
 
   const handleQuickFill = () => {
-    setHodId(demoCredentials.hod.hodId);
-    setPassword(demoCredentials.hod.password);
+    setFacultyId(demoCredentials.faculty.facultyId);
+    setPassword(demoCredentials.faculty.password);
     setErrorMessage('');
   };
 
@@ -48,7 +48,7 @@ export default function HodLoginPage() {
     <div
       style={{
         minHeight: '100vh',
-        background: 'linear-gradient(135deg, #4c1d95 0%, #581c87 50%, #0b2545 100%)',
+        background: 'linear-gradient(135deg, #064e3b 0%, #047857 50%, #0b2545 100%)',
         display: 'flex',
         flexDirection: 'column',
         position: 'relative'
@@ -65,59 +65,29 @@ export default function HodLoginPage() {
         }}
       >
         <UniversityLogo size="md" light={true} showTagline={true} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          {currentUser?.role === 'hod' && (
-            <button
-              onClick={() => {
-                logout();
-                setErrorMessage('');
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                background: 'rgba(239, 68, 68, 0.25)',
-                border: '1px solid rgba(239, 68, 68, 0.5)',
-                color: '#ffffff',
-                padding: '0.5rem 1rem',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                backdropFilter: 'blur(5px)',
-                transition: 'background 0.2s'
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(239, 68, 68, 0.4)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(239, 68, 68, 0.25)')}
-            >
-              <LogOut size={16} />
-              <span>Logout</span>
-            </button>
-          )}
-          <button
-            onClick={() => navigate('/login')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              background: 'rgba(255, 255, 255, 0.12)',
-              border: '1px solid rgba(255, 255, 255, 0.25)',
-              color: '#ffffff',
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backdropFilter: 'blur(5px)',
-              transition: 'background 0.2s'
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.22)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)')}
-          >
-            <ArrowLeft size={16} />
-            <span>Back</span>
-          </button>
-        </div>
+        <button
+          onClick={() => navigate('/login')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            background: 'rgba(255, 255, 255, 0.12)',
+            border: '1px solid rgba(255, 255, 255, 0.25)',
+            color: '#ffffff',
+            padding: '0.5rem 1rem',
+            borderRadius: 'var(--radius-full)',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            backdropFilter: 'blur(5px)',
+            transition: 'background 0.2s'
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.22)')}
+          onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)')}
+        >
+          <ArrowLeft size={16} />
+          <span>Back</span>
+        </button>
       </header>
 
       {/* Main Form Container */}
@@ -144,7 +114,7 @@ export default function HodLoginPage() {
           {/* Top Banner */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
+              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
               padding: '1.75rem 2rem',
               color: '#ffffff',
               textAlign: 'center'
@@ -163,11 +133,11 @@ export default function HodLoginPage() {
                 margin: '0 auto 0.75rem'
               }}
             >
-              <ShieldCheck size={28} color="#ffffff" />
+              <Briefcase size={28} color="#ffffff" />
             </div>
-            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>HOD Portal Login</h2>
+            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>Faculty Portal Login</h2>
             <p style={{ fontSize: '0.85rem', color: 'rgba(255, 255, 255, 0.85)', marginTop: '0.35rem' }}>
-              Head of Department Academic Portal
+              Academic Staff & Faculty Authentication
             </p>
           </div>
 
@@ -192,72 +162,11 @@ export default function HodLoginPage() {
               </div>
             )}
 
-            {currentUser?.role === 'hod' && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '0.85rem 1rem',
-                  borderRadius: 'var(--radius-lg)',
-                  background: '#f5f3ff',
-                  border: '1px solid #ddd6fe',
-                  marginBottom: '1.25rem'
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#5b21b6' }}>
-                    Active HOD Session
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: '#6d28d9' }}>
-                    {currentUser.name} ({currentUser.department || 'CSE'})
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '0.4rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/hod/dashboard')}
-                    style={{
-                      padding: '0.4rem 0.75rem',
-                      borderRadius: 'var(--radius-md)',
-                      background: '#7c3aed',
-                      color: '#ffffff',
-                      fontSize: '0.76rem',
-                      fontWeight: 600,
-                      border: 'none',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Dashboard
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      logout();
-                      setErrorMessage('');
-                    }}
-                    style={{
-                      padding: '0.4rem 0.75rem',
-                      borderRadius: 'var(--radius-md)',
-                      background: '#ffffff',
-                      color: '#dc2626',
-                      border: '1px solid #fecaca',
-                      fontSize: '0.76rem',
-                      fontWeight: 600,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Logout
-                  </button>
-                </div>
-              </div>
-            )}
-
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              {/* HOD ID */}
+              {/* Faculty ID */}
               <div>
                 <label
-                  htmlFor="hodId"
+                  htmlFor="facultyId"
                   style={{
                     display: 'block',
                     fontSize: '0.85rem',
@@ -266,7 +175,7 @@ export default function HodLoginPage() {
                     marginBottom: '0.4rem'
                   }}
                 >
-                  HOD ID
+                  Faculty ID
                 </label>
                 <div
                   style={{
@@ -280,12 +189,12 @@ export default function HodLoginPage() {
                 >
                   <UserCheck size={18} color="var(--slate-400)" style={{ marginRight: '0.75rem', flexShrink: 0 }} />
                   <input
-                    id="hodId"
+                    id="facultyId"
                     type="text"
                     required
-                    placeholder="e.g. KLU-HOD-CSE"
-                    value={hodId}
-                    onChange={(e) => setHodId(e.target.value)}
+                    placeholder="e.g. KLU-FAC-1042"
+                    value={facultyId}
+                    onChange={(e) => setFacultyId(e.target.value)}
                     style={{
                       border: 'none',
                       background: 'transparent',
@@ -302,7 +211,7 @@ export default function HodLoginPage() {
               {/* Password */}
               <div>
                 <label
-                  htmlFor="hodPassword"
+                  htmlFor="facultyPassword"
                   style={{
                     display: 'block',
                     fontSize: '0.85rem',
@@ -325,10 +234,10 @@ export default function HodLoginPage() {
                 >
                   <Lock size={18} color="var(--slate-400)" style={{ marginRight: '0.75rem', flexShrink: 0 }} />
                   <input
-                    id="hodPassword"
+                    id="facultyPassword"
                     type={showPassword ? 'text' : 'password'}
                     required
-                    placeholder="Enter HOD password"
+                    placeholder="Enter faculty password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     style={{
@@ -366,7 +275,7 @@ export default function HodLoginPage() {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#7c3aed',
+                    color: '#059669',
                     fontWeight: 600,
                     cursor: 'pointer',
                     padding: 0
@@ -383,17 +292,17 @@ export default function HodLoginPage() {
                   width: '100%',
                   padding: '0.85rem',
                   borderRadius: 'var(--radius-lg)',
-                  background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
+                  background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
                   color: '#ffffff',
                   fontSize: '0.95rem',
                   fontWeight: 700,
                   border: 'none',
                   cursor: 'pointer',
-                  boxShadow: '0 4px 14px rgba(124, 58, 237, 0.4)',
+                  boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
                   transition: 'opacity 0.2s'
                 }}
               >
-                Login to HOD Portal
+                Login to Faculty Portal
               </button>
             </form>
 
@@ -412,10 +321,10 @@ export default function HodLoginPage() {
             >
               <div>
                 <p style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-600)', margin: 0 }}>
-                  Demo HOD Account:
+                  Demo Faculty Account:
                 </p>
                 <p style={{ fontSize: '0.72rem', color: 'var(--slate-500)', margin: '2px 0 0' }}>
-                  ID: <strong>{demoCredentials.hod.hodId}</strong> | Pass: <strong>{demoCredentials.hod.password}</strong>
+                  ID: <strong>{demoCredentials.faculty.facultyId}</strong> | Pass: <strong>{demoCredentials.faculty.password}</strong>
                 </p>
               </div>
               <button
@@ -424,9 +333,9 @@ export default function HodLoginPage() {
                 style={{
                   padding: '0.35rem 0.65rem',
                   borderRadius: 'var(--radius-sm)',
-                  background: '#f5f3ff',
-                  color: '#7c3aed',
-                  border: '1px solid #ddd6fe',
+                  background: '#ecfdf5',
+                  color: '#059669',
+                  border: '1px solid #a7f3d0',
                   fontSize: '0.75rem',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -474,26 +383,26 @@ export default function HodLoginPage() {
                   width: '40px',
                   height: '40px',
                   borderRadius: '50%',
-                  background: '#f5f3ff',
+                  background: '#ecfdf5',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#7c3aed'
+                  color: '#059669'
                 }}
               >
                 <KeyRound size={20} />
               </div>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--slate-900)' }}>
-                HOD Password Assistance
+                Faculty Password Help
               </h3>
             </div>
 
             {forgotSent ? (
               <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                <CheckCircle size={44} color="#7c3aed" style={{ margin: '0 auto 0.75rem' }} />
-                <p style={{ fontWeight: 700, color: 'var(--slate-800)', margin: '0 0 0.5rem' }}>Request Sent to Dean's Office</p>
+                <CheckCircle size={44} color="#059669" style={{ margin: '0 auto 0.75rem' }} />
+                <p style={{ fontWeight: 700, color: 'var(--slate-800)', margin: '0 0 0.5rem' }}>Instructions Sent</p>
                 <p style={{ fontSize: '0.85rem', color: 'var(--slate-600)', margin: 0 }}>
-                  A verification token has been routed to the Dean of Academic Affairs for reset authorization.
+                  A verification link has been sent to your registered official staff email address.
                 </p>
                 <button
                   type="button"
@@ -502,7 +411,7 @@ export default function HodLoginPage() {
                     setForgotSent(false);
                   }}
                   className="uni-btn primary"
-                  style={{ marginTop: '1.25rem', width: '100%', background: '#7c3aed' }}
+                  style={{ marginTop: '1.25rem', width: '100%', background: '#059669' }}
                 >
                   Close
                 </button>
@@ -510,12 +419,12 @@ export default function HodLoginPage() {
             ) : (
               <div>
                 <p style={{ fontSize: '0.85rem', color: 'var(--slate-600)', marginBottom: '1rem' }}>
-                  Please enter your Department HOD ID to submit an authorized password reset request.
+                  Please enter your Faculty ID to request password recovery via the Dean / HR Academic portal.
                 </p>
                 <input
                   type="text"
-                  placeholder="Enter HOD ID (e.g. KLU-HOD-CSE)"
-                  defaultValue={hodId}
+                  placeholder="Enter Faculty ID (e.g. KLU-FAC-1042)"
+                  defaultValue={facultyId}
                   style={{
                     width: '100%',
                     padding: '0.75rem 1rem',
@@ -539,7 +448,7 @@ export default function HodLoginPage() {
                     type="button"
                     onClick={() => setForgotSent(true)}
                     className="uni-btn primary"
-                    style={{ padding: '0.5rem 1.25rem', fontSize: '0.85rem', background: '#7c3aed' }}
+                    style={{ padding: '0.5rem 1.25rem', fontSize: '0.85rem', background: '#059669' }}
                   >
                     Submit Request
                   </button>

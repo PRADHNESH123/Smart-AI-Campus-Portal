@@ -9,9 +9,9 @@ import {
   Sparkles,
   X
 } from 'lucide-react';
-import { usePortal } from '../context/PortalContext';
-import { useRouter } from '../router';
-import { campusDirectory } from '../data/mockData';
+import { usePortal } from '../../context/PortalContext';
+import { useRouter } from '../../router';
+import { campusDirectory } from '../../data/mockData';
 
 export default function SearchPage() {
   const { searchQuery, setSearchQuery, events, notifications, openEventModal } = usePortal();

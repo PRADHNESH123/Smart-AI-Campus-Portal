@@ -13,7 +13,7 @@ import {
   FileQuestion,
   Headphones
 } from 'lucide-react';
-import { campusFaqs, emergencyContacts } from '../data/mockData';
+import { campusFaqs, emergencyContacts } from '../../data/mockData';
 
 export default function HelpSupportPage() {
   const [openFaqId, setOpenFaqId] = useState('faq-1');

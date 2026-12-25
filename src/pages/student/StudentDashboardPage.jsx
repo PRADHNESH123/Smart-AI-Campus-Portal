@@ -17,10 +17,10 @@ import {
   CalendarOff,
   Megaphone
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { usePortal } from '../context/PortalContext';
-import { useRouter } from '../router';
-import { isVisibleToStudent, resolveAudience } from '../utils/audience';
+import { useAuth } from '../../context/AuthContext';
+import { usePortal } from '../../context/PortalContext';
+import { useRouter } from '../../router';
+import { isVisibleToStudent, resolveAudience } from '../../utils/audience';
 
 export default function StudentDashboardPage() {
   const { studentProfile } = useAuth();

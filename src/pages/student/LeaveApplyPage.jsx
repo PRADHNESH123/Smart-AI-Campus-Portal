@@ -3,9 +3,9 @@ import {
   CalendarOff, Send, CheckCircle2, Clock,
   AlertCircle, FileText, User, Calendar, Info, XCircle
 } from 'lucide-react';
-import { leaveTypes } from '../data/mockData';
-import { usePortal } from '../context/PortalContext';
-import { useAuth } from '../context/AuthContext';
+import { leaveTypes } from '../../data/mockData';
+import { usePortal } from '../../context/PortalContext';
+import { useAuth } from '../../context/AuthContext';
 
 const initialForm = {
   leaveType: '',

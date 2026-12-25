@@ -6,13 +6,13 @@ import {
   Plus, Trash2, Filter, Award, Activity, Briefcase, Mail, Phone,
   MapPin, Shield, Star, CheckCheck, Send, Sparkles, Clock, BookOpen, TrendingUp, XCircle
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { usePortal } from '../context/PortalContext';
-import { useRouter } from '../router';
-import UniversityLogo from '../components/common/UniversityLogo';
+import { useAuth } from '../../context/AuthContext';
+import { usePortal } from '../../context/PortalContext';
+import { useRouter } from '../../router';
+import UniversityLogo from '../../components/common/UniversityLogo';
 import {
   hodInfo, hodFaculty, hodAcademicPerformance, hodEventRegistrations
-} from '../data/hodMockData';
+} from '../../data/hodMockData';
 import {
   STUDENT_YEARS,
   formatAudienceLabel,
@@ -20,7 +20,7 @@ import {
   getAudienceBadgeColors,
   isVisibleToStudent,
   isVisibleToFaculty
-} from '../utils/audience';
+} from '../../utils/audience';
 
 // ─── Colour token helpers ──────────────────────────────────────────────────
 const HOD_PURPLE = '#7c3aed';

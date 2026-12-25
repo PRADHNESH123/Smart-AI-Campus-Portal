@@ -4,15 +4,15 @@ import {
   UserCheck, FilePlus, ChevronRight, X, Menu,
   Briefcase, BookOpen, Users, Bell, Calendar
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { usePortal } from '../context/PortalContext';
-import { useRouter } from '../router';
-import UniversityLogo from '../components/common/UniversityLogo';
-import FacultyTimetable from '../components/faculty/FacultyTimetable';
-import FacultyLeaveApprovals from '../components/faculty/FacultyLeaveApprovals';
-import FacultyAttendance from '../components/faculty/FacultyAttendance';
-import FacultyCreateAssignment from '../components/faculty/FacultyCreateAssignment';
-import { isVisibleToFaculty, resolveAudience, getAudienceBadgeColors } from '../utils/audience';
+import { useAuth } from '../../context/AuthContext';
+import { usePortal } from '../../context/PortalContext';
+import { useRouter } from '../../router';
+import UniversityLogo from '../../components/common/UniversityLogo';
+import FacultyTimetable from '../../components/faculty/FacultyTimetable';
+import FacultyLeaveApprovals from '../../components/faculty/FacultyLeaveApprovals';
+import FacultyAttendance from '../../components/faculty/FacultyAttendance';
+import FacultyCreateAssignment from '../../components/faculty/FacultyCreateAssignment';
+import { isVisibleToFaculty, resolveAudience, getAudienceBadgeColors } from '../../utils/audience';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },

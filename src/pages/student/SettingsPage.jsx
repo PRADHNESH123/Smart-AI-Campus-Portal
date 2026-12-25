@@ -10,9 +10,9 @@ import {
   Save,
   KeyRound
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { usePortal } from '../context/PortalContext';
-import { useRouter } from '../router';
+import { useAuth } from '../../context/AuthContext';
+import { usePortal } from '../../context/PortalContext';
+import { useRouter } from '../../router';
 
 export default function SettingsPage() {
   const { studentProfile, logout } = useAuth();

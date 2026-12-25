@@ -2,28 +2,30 @@ import React from 'react';
 import { useRouter } from './router';
 import { useAuth } from './context/AuthContext';
 
-// Pages
-import LandingPage from './pages/LandingPage';
-import StudentLoginPage from './pages/StudentLoginPage';
-import FacultyLoginPage from './pages/FacultyLoginPage';
-import HodLoginPage from './pages/HodLoginPage';
-import FacultyDashboardPage from './pages/FacultyDashboardPage';
-import HodDashboardPage from './pages/HodDashboardPage';
+// Pages — Auth & Entry
+import LandingPage from './pages/auth/LandingPage';
+import StudentLoginPage from './pages/auth/StudentLoginPage';
+import FacultyLoginPage from './pages/auth/FacultyLoginPage';
+import HodLoginPage from './pages/auth/HodLoginPage';
 
-// Student Pages
-import StudentDashboardPage from './pages/StudentDashboardPage';
-import StudentProfilePage from './pages/StudentProfilePage';
-import NotificationsPage from './pages/NotificationsPage';
-import EventsPage from './pages/EventsPage';
-import SubjectsPage from './pages/SubjectsPage';
-import TimetablePage from './pages/TimetablePage';
-import AssignmentsPage from './pages/AssignmentsPage';
-import LeaveApplyPage from './pages/LeaveApplyPage';
-import MyActivityPage from './pages/MyActivityPage';
-import SearchPage from './pages/SearchPage';
-import HelpSupportPage from './pages/HelpSupportPage';
-import AnnouncementsPage from './pages/AnnouncementsPage';
-import SettingsPage from './pages/SettingsPage';
+// Pages — Faculty & HOD Portals
+import FacultyDashboardPage from './pages/faculty/FacultyDashboardPage';
+import HodDashboardPage from './pages/hod/HodDashboardPage';
+
+// Pages — Student Portal
+import StudentDashboardPage from './pages/student/StudentDashboardPage';
+import StudentProfilePage from './pages/student/StudentProfilePage';
+import NotificationsPage from './pages/student/NotificationsPage';
+import EventsPage from './pages/student/EventsPage';
+import SubjectsPage from './pages/student/SubjectsPage';
+import TimetablePage from './pages/student/TimetablePage';
+import AssignmentsPage from './pages/student/AssignmentsPage';
+import LeaveApplyPage from './pages/student/LeaveApplyPage';
+import MyActivityPage from './pages/student/MyActivityPage';
+import SearchPage from './pages/student/SearchPage';
+import HelpSupportPage from './pages/student/HelpSupportPage';
+import AnnouncementsPage from './pages/student/AnnouncementsPage';
+import SettingsPage from './pages/student/SettingsPage';
 
 // Common Components
 import Sidebar from './components/common/Sidebar';
