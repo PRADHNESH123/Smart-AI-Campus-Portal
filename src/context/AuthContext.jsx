@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { initialStudentData, studentAccounts, demoCredentials } from '../data/mockData';
 import { supabase } from '../lib/supabase';
 import { mapStudentFromDb, mapStudentToDb } from '../lib/supabaseMappers';
@@ -43,9 +43,132 @@ export function AuthProvider({ children }) {
     localStorage.setItem('klu_student_profile', JSON.stringify(studentProfile));
   }, [studentProfile]);
 
+  // Map a Supabase Auth (Google OAuth) session to portal user + role
+  const hydrateOAuthUser = useCallback(async (session) => {
+    if (!session?.user?.email) return;
+
+    const email = session.user.email.toLowerCase();
+    const displayName =
+      session.user.user_metadata?.full_name ||
+      session.user.user_metadata?.name ||
+      email.split('@')[0];
+
+    const requestedRole = sessionStorage.getItem('klu_oauth_role') || 'student';
+    sessionStorage.removeItem('klu_oauth_role');
+
+    let roleRow = null;
+    if (supabase) {
+      try {
+        const { data } = await supabase
+          .from('user_roles')
+          .select('*')
+          .ilike('email', email)
+          .maybeSingle();
+        roleRow = data;
+      } catch (e) {
+        console.warn('Could not look up user_roles:', e);
+      }
+    }
+
+    const resolvedRole = roleRow?.role || requestedRole || 'student';
+
+    if (resolvedRole === 'hod') {
+      setCurrentUser({
+        role: 'hod',
+        provider: 'google',
+        email,
+        hodId: roleRow?.hod_id || demoCredentials.hod.hodId,
+        name: roleRow?.name || displayName,
+        department: roleRow?.department || demoCredentials.hod.department,
+        designation: roleRow?.designation || demoCredentials.hod.designation,
+        loginTime: new Date().toISOString()
+      });
+      window.location.hash = '#/hod/dashboard';
+    } else if (resolvedRole === 'faculty') {
+      setCurrentUser({
+        role: 'faculty',
+        provider: 'google',
+        email,
+        facultyId: roleRow?.faculty_id || demoCredentials.faculty.facultyId,
+        name: roleRow?.name || displayName,
+        department: roleRow?.department || demoCredentials.faculty.department,
+        designation: roleRow?.designation || demoCredentials.faculty.designation,
+        loginTime: new Date().toISOString()
+      });
+      window.location.hash = '#/faculty/dashboard';
+    } else {
+      const regNo = roleRow?.register_number || `G-${session.user.id.slice(0, 8).toUpperCase()}`;
+      let nextProfile = {
+        ...initialStudentData,
+        registerNumber: regNo,
+        studentId: regNo,
+        name: roleRow?.name || displayName,
+        email,
+        year: roleRow?.year || '3rd Year',
+        semester: roleRow?.semester || 'Semester 5',
+        section: roleRow?.section || 'B',
+        batch: roleRow?.batch || '2024 - 2028',
+        department: roleRow?.department || 'Computer Science and Engineering'
+      };
+
+      if (supabase && roleRow?.register_number) {
+        try {
+          const { data: sp } = await supabase
+            .from('student_profiles')
+            .select('*')
+            .eq('register_number', roleRow.register_number)
+            .maybeSingle();
+          if (sp) nextProfile = mapStudentFromDb(sp);
+        } catch {}
+      }
+
+      setStudentProfile(nextProfile);
+      setCurrentUser({
+        role: 'student',
+        provider: 'google',
+        email,
+        registerNumber: nextProfile.registerNumber,
+        name: nextProfile.name,
+        department: nextProfile.department,
+        deptShort: nextProfile.deptShort,
+        year: nextProfile.year,
+        semester: nextProfile.semester,
+        section: nextProfile.section,
+        batch: nextProfile.batch,
+        cgpa: nextProfile.cgpa,
+        attendance: nextProfile.attendance,
+        advisor: nextProfile.advisor,
+        avatar: nextProfile.name ? nextProfile.name.trim().charAt(0).toUpperCase() : 'S',
+        loginTime: new Date().toISOString()
+      });
+      window.location.hash = '#/student/dashboard';
+    }
+
+    // Clean ?code=... query param added by PKCE redirect so URL stays tidy
+    if (window.location.search && window.location.search.includes('code=')) {
+      try {
+        window.history.replaceState(null, '', '/' + (window.location.hash || '#/login'));
+      } catch {}
+    }
+  }, []);
+
+  // Listen for Supabase Auth session changes (Google OAuth redirect callback)
+  useEffect(() => {
+    if (!supabase) return;
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        hydrateOAuthUser(session);
+      }
+    });
+    return () => {
+      subscription?.subscription?.unsubscribe?.();
+    };
+  }, [hydrateOAuthUser]);
+
   // Refresh active student profile from Supabase when logged in as a student
   useEffect(() => {
     if (!supabase || currentUser?.role !== 'student' || !currentUser?.registerNumber) return;
+    if (String(currentUser.registerNumber).startsWith('G-')) return;
     let active = true;
     supabase
       .from('student_profiles')
@@ -80,11 +203,31 @@ export function AuthProvider({ children }) {
     };
   }, [currentUser?.role, currentUser?.registerNumber]);
 
+  const loginWithGoogle = async (requestedRole = 'student') => {
+    if (!supabase) {
+      return { success: false, message: 'Supabase client is not configured.' };
+    }
+    try {
+      sessionStorage.setItem('klu_oauth_role', requestedRole);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + '/'
+        }
+      });
+      if (error) {
+        return { success: false, message: error.message };
+      }
+      return { success: true };
+    } catch (err) {
+      return { success: false, message: err?.message || 'Google Sign-In failed to initialize.' };
+    }
+  };
+
   const loginStudent = (registerNumber, password, remember = true) => {
     const cleanReg = (registerNumber || '').trim();
     const cleanPass = (password || '').trim();
 
-    // Verify credentials - accept demo or matching register number
     if (!cleanReg || !cleanPass) {
       return { success: false, message: 'Please enter both Register Number and Password.' };
     }
@@ -93,14 +236,12 @@ export function AuthProvider({ children }) {
       return { success: false, message: 'Password must be at least 4 characters.' };
     }
 
-    // Match against year-specific demo student accounts (1st - 4th Year)
     const matchedAccount = studentAccounts.find(
       (acc) => acc.registerNumber.toLowerCase() === cleanReg.toLowerCase()
     );
 
     let nextProfile;
     if (matchedAccount) {
-      // Omit password field from stored profile
       const { password: _pw, ...profileFields } = matchedAccount;
       nextProfile =
         studentProfile?.registerNumber === matchedAccount.registerNumber
@@ -116,7 +257,6 @@ export function AuthProvider({ children }) {
 
     setStudentProfile(nextProfile);
 
-    // Accept student login
     const userObj = {
       role: 'student',
       registerNumber: nextProfile.registerNumber,
@@ -184,16 +324,19 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setCurrentUser(null);
     localStorage.removeItem('klu_auth_user');
+    sessionStorage.removeItem('klu_oauth_role');
+    if (supabase) {
+      supabase.auth.signOut().catch(() => {});
+    }
   };
 
   const updateProfile = (updatedFields) => {
     setStudentProfile((prev) => {
       const next = { ...prev, ...updatedFields };
-      // Also update currentUser name if name changed
       if (updatedFields.name && currentUser?.role === 'student') {
         setCurrentUser((u) => ({ ...u, name: updatedFields.name }));
       }
-      if (supabase && next.registerNumber) {
+      if (supabase && next.registerNumber && !String(next.registerNumber).startsWith('G-')) {
         supabase
           .from('student_profiles')
           .upsert(mapStudentToDb(next), { onConflict: 'register_number' })
@@ -211,6 +354,7 @@ export function AuthProvider({ children }) {
       value={{
         currentUser,
         studentProfile,
+        loginWithGoogle,
         loginStudent,
         loginFaculty,
         loginHod,

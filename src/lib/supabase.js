@@ -12,6 +12,13 @@ export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE
 
 export const supabase = isSupabaseConfigured
   ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        // PKCE uses ?code= query param instead of #access_token= so hash routing (#/student/dashboard) stays intact
+        flowType: 'pkce',
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true
+      },
       realtime: {
         params: {
           eventsPerSecond: 10
