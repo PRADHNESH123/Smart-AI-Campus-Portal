@@ -12,6 +12,7 @@ import FacultyTimetable from '../components/faculty/FacultyTimetable';
 import FacultyLeaveApprovals from '../components/faculty/FacultyLeaveApprovals';
 import FacultyAttendance from '../components/faculty/FacultyAttendance';
 import FacultyCreateAssignment from '../components/faculty/FacultyCreateAssignment';
+import { isVisibleToFaculty, resolveAudience, getAudienceBadgeColors } from '../utils/audience';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -39,18 +40,19 @@ export default function FacultyDashboardPage() {
   const dept = currentUser?.department || 'Computer Science and Engineering';
   const firstLetter = facultyName.trim().charAt(0).toUpperCase();
 
+  const facultyAnnouncements = (announcements || []).filter((a) => isVisibleToFaculty(a));
   const pendingLeavesCount = (leaves || []).filter(l => l.status === 'Pending').length;
   const activeAssignmentsCount = (assignments || []).length;
-  const announcementsCount = (announcements || []).length;
+  const announcementsCount = facultyAnnouncements.length;
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'announcements': return <FacultyAnnouncements announcements={announcements} />;
+      case 'announcements': return <FacultyAnnouncements announcements={facultyAnnouncements} />;
       case 'timetable':    return <FacultyTimetable />;
       case 'leave':        return <FacultyLeaveApprovals />;
       case 'attendance':   return <FacultyAttendance />;
       case 'assignment':   return <FacultyCreateAssignment />;
-      default:             return <FacultyHome name={facultyName} dept={dept} facultyId={facultyId} setTab={setActiveTab} pendingLeaves={pendingLeavesCount} openAssignments={activeAssignmentsCount} announcements={announcements} />;
+      default:             return <FacultyHome name={facultyName} dept={dept} facultyId={facultyId} setTab={setActiveTab} pendingLeaves={pendingLeavesCount} openAssignments={activeAssignmentsCount} announcements={facultyAnnouncements} />;
     }
   };
 
@@ -318,7 +320,10 @@ function FacultyAnnouncements({ announcements = [] }) {
             No announcements broadcasted yet.
           </div>
         ) : (
-          announcements.map((ann) => (
+          announcements.map((ann) => {
+            const resolved = resolveAudience(ann);
+            const badgeColors = getAudienceBadgeColors(ann);
+            return (
             <div
               key={ann.id}
               style={{
@@ -333,7 +338,7 @@ function FacultyAnnouncements({ announcements = [] }) {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span
                     style={{
                       fontSize: '0.7rem',
@@ -360,8 +365,18 @@ function FacultyAnnouncements({ announcements = [] }) {
                   >
                     {ann.category || 'Department'}
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                    Audience: <strong>{ann.audience || 'All'}</strong>
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      padding: '0.2rem 0.6rem',
+                      borderRadius: 9999,
+                      background: badgeColors.bg,
+                      color: badgeColors.color,
+                      border: `1px solid ${badgeColors.border}`
+                    }}
+                  >
+                    Audience: {resolved.label}
                   </span>
                 </div>
                 <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600 }}>
@@ -380,14 +395,15 @@ function FacultyAnnouncements({ announcements = [] }) {
 
               <div style={{ paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  Issued by: <strong>{ann.author || 'Dr. K. Meenakshi Sundaram'}</strong> (HOD, CSE)
+                  Issued by: <strong>{ann.author || 'Dr. P. Deepalakshmi'}</strong> (HOD, CSE)
                 </span>
                 <span style={{ fontSize: '0.72rem', background: '#ecfdf5', color: '#059669', padding: '0.2rem 0.5rem', borderRadius: '6px', fontWeight: 700 }}>
                   Verified Circular
                 </span>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

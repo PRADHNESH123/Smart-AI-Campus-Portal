@@ -40,9 +40,9 @@ export default function StudentLoginPage() {
     }
   };
 
-  const handleQuickFill = () => {
-    setRegisterNumber(demoCredentials.student.registerNumber);
-    setPassword(demoCredentials.student.password);
+  const handleQuickFill = (account = demoCredentials.student) => {
+    setRegisterNumber(account.registerNumber);
+    setPassword(account.password);
     setErrorMessage('');
   };
 
@@ -366,43 +366,61 @@ export default function StudentLoginPage() {
               </button>
             </form>
 
-            {/* Demo Helper Box */}
+            {/* Demo Helper Box: All 4 Academic Years */}
             <div
               style={{
                 marginTop: '1.5rem',
-                padding: '0.85rem',
+                padding: '0.95rem',
                 borderRadius: 'var(--radius-md)',
                 background: '#f8fafc',
-                border: '1px dashed var(--slate-300)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
+                border: '1px dashed var(--slate-300)'
               }}
             >
-              <div>
-                <p style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--slate-600)', margin: 0 }}>
-                  Demo Student Account:
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
+                <p style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--slate-700)', margin: 0 }}>
+                  Demo Student Accounts (By Year)
                 </p>
-                <p style={{ fontSize: '0.72rem', color: 'var(--slate-500)', margin: '2px 0 0' }}>
-                  Reg: <strong>{demoCredentials.student.registerNumber}</strong> | Pass: <strong>{demoCredentials.student.password}</strong>
-                </p>
+                <span style={{ fontSize: '0.68rem', color: 'var(--slate-500)' }}>
+                  Pass: <strong>{demoCredentials.student.password}</strong>
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={handleQuickFill}
-                style={{
-                  padding: '0.35rem 0.65rem',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--primary-50)',
-                  color: 'var(--primary-600)',
-                  border: '1px solid var(--primary-200)',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                Quick Fill
-              </button>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
+                {demoCredentials.studentsByYear.map((acc) => {
+                  const isSelected = registerNumber.trim() === acc.registerNumber;
+                  return (
+                    <button
+                      key={acc.registerNumber}
+                      type="button"
+                      onClick={() => handleQuickFill(acc)}
+                      style={{
+                        textAlign: 'left',
+                        padding: '0.5rem 0.65rem',
+                        borderRadius: 'var(--radius-sm)',
+                        background: isSelected ? 'var(--primary-50)' : '#ffffff',
+                        border: isSelected ? '1px solid var(--primary-400)' : '1px solid var(--slate-200)',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isSelected ? 'var(--primary-700)' : 'var(--slate-800)' }}>
+                          {acc.year}
+                        </span>
+                        <span style={{ fontSize: '0.64rem', fontWeight: 600, color: 'var(--slate-400)' }}>
+                          Sec {acc.section}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.69rem', color: 'var(--slate-600)', marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {acc.name}
+                      </div>
+                      <div style={{ fontSize: '0.65rem', color: isSelected ? 'var(--primary-600)' : 'var(--slate-400)', fontFamily: 'monospace' }}>
+                        {acc.registerNumber}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

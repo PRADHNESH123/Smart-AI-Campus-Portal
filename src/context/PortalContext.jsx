@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { initialEvents, initialNotifications, initialActivityLog, initialLeavesData, assignmentsData } from '../data/mockData';
 import { hodAnnouncementsInitial } from '../data/hodMockData';
+import { formatAudienceLabel, sortYears, resolveAudience } from '../utils/audience';
 
 const PortalContext = createContext();
 
@@ -27,10 +28,26 @@ export function PortalProvider({ children }) {
   const [announcements, setAnnouncements] = useState(() => {
     try {
       const stored = localStorage.getItem('klu_announcements');
-      if (stored) return JSON.parse(stored);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          // One-time migration to add sample year-specific circulars while preserving user broadcasts
+          const migrated = localStorage.getItem('klu_announcements_year_v1');
+          if (!migrated) {
+            localStorage.setItem('klu_announcements_year_v1', '1');
+            const existingIds = new Set(parsed.map((a) => a.id));
+            const missingYearSamples = hodAnnouncementsInitial.filter(
+              (a) => a.id.startsWith('ann-yr-') && !existingIds.has(a.id)
+            );
+            return missingYearSamples.length > 0 ? [...parsed, ...missingYearSamples] : parsed;
+          }
+          return parsed;
+        }
+      }
     } catch (e) {
       console.error('Failed reading announcements from localStorage', e);
     }
+    localStorage.setItem('klu_announcements_year_v1', '1');
     return hodAnnouncementsInitial;
   });
 
@@ -510,11 +527,20 @@ export function PortalProvider({ children }) {
   };
 
   // -------------------------------------------------------------
-  // HOD ANNOUNCEMENTS (Broadcast to Both Student & Faculty)
+  // HOD ANNOUNCEMENTS (Targeted by Role & Student Year)
   // -------------------------------------------------------------
   const sendHodAnnouncement = (data) => {
     const formattedDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     const formattedTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    const resolved = data.audienceType
+      ? {
+          audienceType: data.audienceType,
+          targetYears: data.audienceType === 'students' ? sortYears(data.targetYears || []) : []
+        }
+      : resolveAudience({ audience: data.audience });
+
+    const audienceLabel = formatAudienceLabel(resolved.audienceType, resolved.targetYears);
 
     const newAnn = {
       id: `ann-${Date.now()}`,
@@ -525,37 +551,46 @@ export function PortalProvider({ children }) {
       priority: data.priority || 'High',
       date: formattedDate,
       time: formattedTime,
-      author: 'Dr. K. Meenakshi Sundaram',
+      author: 'Dr. P. Deepalakshmi',
       designation: 'Professor & Head of Department, CSE',
-      audience: data.audience || 'All (Students & Faculty)',
+      audience: audienceLabel,
+      target: audienceLabel,
+      audienceType: resolved.audienceType,
+      targetYears: resolved.targetYears,
       status: 'Published'
     };
 
     setAnnouncements((prev) => [newAnn, ...prev]);
 
-    // Broadcast notification to Students
-    const studentNotif = {
-      id: `notif-${Date.now()}`,
-      title: `📢 [HOD Circular] ${newAnn.title}`,
-      category: 'Department',
-      message: newAnn.content,
-      date: 'Just now',
-      time: formattedTime,
-      read: false,
-      priority: (newAnn.priority || 'high').toLowerCase(),
-      source: 'HOD',
-      author: newAnn.author
-    };
-    setNotifications((prev) => [studentNotif, ...prev]);
+    // Broadcast notification only when students are in the target audience
+    if (resolved.audienceType === 'all' || resolved.audienceType === 'students') {
+      const studentNotif = {
+        id: `notif-${Date.now()}`,
+        title: `📢 [HOD Circular] ${newAnn.title}`,
+        category: 'Department',
+        message: newAnn.content,
+        description: newAnn.content,
+        date: 'Just now',
+        time: formattedTime,
+        read: false,
+        priority: (newAnn.priority || 'high').toLowerCase(),
+        source: 'HOD',
+        author: newAnn.author,
+        audience: audienceLabel,
+        audienceType: resolved.audienceType,
+        targetYears: resolved.targetYears
+      };
+      setNotifications((prev) => [studentNotif, ...prev]);
+    }
 
     addCustomActivity(
-      'HOD Announcement Received',
-      `"${newAnn.title}" received from Head of Department`,
+      'HOD Announcement Broadcasted',
+      `"${newAnn.title}" sent to ${audienceLabel}`,
       'Circular',
       'Bell'
     );
 
-    showToast(`Announcement broadcasted to Students and Faculty!`, 'success');
+    showToast(`Announcement broadcasted to ${audienceLabel}!`, 'success');
     return newAnn;
   };
 

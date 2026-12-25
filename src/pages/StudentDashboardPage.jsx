@@ -20,6 +20,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { usePortal } from '../context/PortalContext';
 import { useRouter } from '../router';
+import { isVisibleToStudent, resolveAudience } from '../utils/audience';
 
 export default function StudentDashboardPage() {
   const { studentProfile } = useAuth();
@@ -30,16 +31,23 @@ export default function StudentDashboardPage() {
     openEventModal,
     toggleEventRegistration,
     markNotificationAsRead,
-    unreadNotificationsCount,
     assignments,
     leaves,
     announcements
   } = usePortal();
   const { navigate } = useRouter();
 
+  const visibleAnnouncements = (announcements || []).filter((a) =>
+    isVisibleToStudent(a, studentProfile?.year)
+  );
+  const visibleNotifications = (notifications || []).filter((n) =>
+    isVisibleToStudent(n, studentProfile?.year)
+  );
+  const unreadNotificationsCount = visibleNotifications.filter((n) => !n.read).length;
+
   const registeredEvents = events.filter((e) => e.registered);
   const upcomingEvents = events.filter((e) => e.status === 'Upcoming' && e.approved !== false && e.approvalStatus !== 'Pending Approval' && e.approvalStatus !== 'Rejected').slice(0, 3);
-  const recentNotifications = notifications.slice(0, 4);
+  const recentNotifications = visibleNotifications.slice(0, 4);
   const recentActivities = activityLog.slice(0, 4);
 
   const pendingAssignmentsCount = (assignments || []).filter(a => a.status === 'Pending').length;
@@ -139,7 +147,7 @@ export default function StudentDashboardPage() {
       </div>
 
       {/* Official HOD Announcement Live Banner & Direct Link */}
-      {announcements && announcements.length > 0 && (
+      {visibleAnnouncements.length > 0 && (
         <div
           onClick={() => navigate('/student/announcements')}
           style={{
@@ -191,11 +199,11 @@ export default function StudentDashboardPage() {
                   Latest HOD Notice
                 </span>
                 <span style={{ fontSize: '0.74rem', color: '#c7d2fe' }}>
-                  {announcements[0]?.date || 'Circular'} · {announcements[0]?.author || 'HOD CSE'}
+                  {visibleAnnouncements[0]?.date || 'Circular'} · {resolveAudience(visibleAnnouncements[0]).label}
                 </span>
               </div>
               <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#ffffff' }}>
-                {announcements[0]?.title}
+                {visibleAnnouncements[0]?.title}
               </h4>
             </div>
           </div>
@@ -212,7 +220,7 @@ export default function StudentDashboardPage() {
               borderRadius: '8px'
             }}
           >
-            <span>Read All Announcements ({announcements.length})</span>
+            <span>Read All Announcements ({visibleAnnouncements.length})</span>
             <ArrowRight size={15} />
           </div>
         </div>
@@ -334,7 +342,7 @@ export default function StudentDashboardPage() {
                 Notifications
               </h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--slate-500)', margin: '4px 0 0' }}>
-                {notifications.length} Total Alerts
+                {visibleNotifications.length} Total Alerts
               </p>
             </div>
           </div>
@@ -383,7 +391,7 @@ export default function StudentDashboardPage() {
                   border: '1px solid #c7d2fe'
                 }}
               >
-                {(announcements || []).length} Active
+                {visibleAnnouncements.length} Active
               </span>
             </div>
             <div style={{ marginTop: '1rem' }}>

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { initialStudentData, demoCredentials } from '../data/mockData';
+import { initialStudentData, studentAccounts, demoCredentials } from '../data/mockData';
 
 const AuthContext = createContext();
 
@@ -54,13 +54,45 @@ export function AuthProvider({ children }) {
       return { success: false, message: 'Password must be at least 4 characters.' };
     }
 
+    // Match against year-specific demo student accounts (1st - 4th Year)
+    const matchedAccount = studentAccounts.find(
+      (acc) => acc.registerNumber.toLowerCase() === cleanReg.toLowerCase()
+    );
+
+    let nextProfile;
+    if (matchedAccount) {
+      // Omit password field from stored profile
+      const { password: _pw, ...profileFields } = matchedAccount;
+      nextProfile =
+        studentProfile?.registerNumber === matchedAccount.registerNumber
+          ? { ...profileFields, ...studentProfile, year: matchedAccount.year, semester: matchedAccount.semester }
+          : profileFields;
+    } else {
+      nextProfile = {
+        ...studentProfile,
+        registerNumber: cleanReg,
+        studentId: cleanReg
+      };
+    }
+
+    setStudentProfile(nextProfile);
+
     // Accept student login
     const userObj = {
       role: 'student',
-      registerNumber: cleanReg,
-      name: studentProfile.name,
-      department: studentProfile.department,
-      avatar: studentProfile.name ? studentProfile.name.trim().charAt(0).toUpperCase() : 'S',
+      registerNumber: nextProfile.registerNumber,
+      name: nextProfile.name,
+      department: nextProfile.department,
+      deptShort: nextProfile.deptShort,
+      year: nextProfile.year,
+      semester: nextProfile.semester,
+      section: nextProfile.section,
+      batch: nextProfile.batch,
+      cgpa: nextProfile.cgpa,
+      attendance: nextProfile.attendance,
+      advisor: nextProfile.advisor,
+      email: nextProfile.email,
+      avatar: nextProfile.name ? nextProfile.name.trim().charAt(0).toUpperCase() : 'S',
       loginTime: new Date().toISOString()
     };
 

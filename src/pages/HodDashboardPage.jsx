@@ -13,6 +13,14 @@ import UniversityLogo from '../components/common/UniversityLogo';
 import {
   hodInfo, hodFaculty, hodAcademicPerformance, hodEventRegistrations
 } from '../data/hodMockData';
+import {
+  STUDENT_YEARS,
+  formatAudienceLabel,
+  resolveAudience,
+  getAudienceBadgeColors,
+  isVisibleToStudent,
+  isVisibleToFaculty
+} from '../utils/audience';
 
 // ─── Colour token helpers ──────────────────────────────────────────────────
 const HOD_PURPLE = '#7c3aed';
@@ -307,11 +315,17 @@ function HodHome({ setActive }) {
                 <p style={{ margin:0, fontSize:'0.78rem', color:'var(--slate-600)', lineHeight:1.4 }}>
                   {a.content || a.message}
                 </p>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:'0.5rem' }}>
+                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:'0.5rem', flexWrap:'wrap', gap:'0.35rem' }}>
                   <span style={{ fontSize:'0.7rem', color:'var(--slate-400)' }}>📅 {a.date}</span>
-                  <span style={{ fontSize:'0.7rem', background:'#e0e7ff', color:'#4338ca', padding:'0.15rem 0.5rem', borderRadius:9999, fontWeight:700 }}>
-                    Visible in: Student & Faculty Logins
-                  </span>
+                  {(() => {
+                    const resolved = resolveAudience(a);
+                    const colors = getAudienceBadgeColors(a);
+                    return (
+                      <span style={{ fontSize:'0.7rem', background:colors.bg, color:colors.color, border:`1px solid ${colors.border}`, padding:'0.15rem 0.5rem', borderRadius:9999, fontWeight:700 }}>
+                        Target: {resolved.label}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             ))}
@@ -1091,39 +1105,100 @@ function HodEventsSection() {
   );
 }
 
-// ─── ANNOUNCEMENTS (Cross-Portal: Broadcast to Both Student & Faculty) ──────
+// ─── ANNOUNCEMENTS (Cross-Portal: Targeted by Role & Student Year) ────────
 function HodAnnouncements() {
   const { announcements, sendHodAnnouncement, deleteHodAnnouncement } = usePortal();
   const [showCreate, setShowCreate] = useState(false);
+  const [audienceFilter, setAudienceFilter] = useState('All');
+  const [formError, setFormError] = useState('');
   const [form, setForm] = useState({
     title: '',
     content: '',
     priority: 'High',
-    audience: 'All (Students & Faculty)',
+    audienceMode: 'all', // 'all' | 'students-all' | '1st Year' | '2nd Year' | '3rd Year' | '4th Year' | 'students-multi' | 'faculty'
+    selectedYears: ['1st Year'],
     category: 'Department'
   });
+
+  const getComputedAudience = (f) => {
+    if (f.audienceMode === 'faculty') {
+      return { audienceType: 'faculty', targetYears: [], label: 'Faculty Only' };
+    }
+    if (f.audienceMode === 'all') {
+      return { audienceType: 'all', targetYears: [], label: 'All (Students & Faculty)' };
+    }
+    if (f.audienceMode === 'students-all') {
+      return { audienceType: 'students', targetYears: [], label: 'All Students' };
+    }
+    if (STUDENT_YEARS.includes(f.audienceMode)) {
+      return { audienceType: 'students', targetYears: [f.audienceMode], label: formatAudienceLabel('students', [f.audienceMode]) };
+    }
+    const years = f.selectedYears || [];
+    return { audienceType: 'students', targetYears: years, label: years.length ? formatAudienceLabel('students', years) : 'No year selected' };
+  };
+
+  const toggleYear = (yr) => {
+    setFormError('');
+    setForm((p) => {
+      const exists = p.selectedYears.includes(yr);
+      const next = exists ? p.selectedYears.filter((y) => y !== yr) : [...p.selectedYears, yr];
+      return { ...p, selectedYears: next };
+    });
+  };
 
   const handleBroadcast = (e) => {
     e.preventDefault();
     if (!form.title || !form.content) return;
 
+    if (form.audienceMode === 'students-multi' && form.selectedYears.length === 0) {
+      setFormError('Please select at least one student year.');
+      return;
+    }
+
+    const computed = getComputedAudience(form);
+
     sendHodAnnouncement({
       title: form.title,
       content: form.content,
       priority: form.priority,
-      audience: form.audience,
+      audience: computed.label,
+      audienceType: computed.audienceType,
+      targetYears: computed.targetYears,
       category: form.category
     });
 
     setShowCreate(false);
+    setFormError('');
     setForm({
       title: '',
       content: '',
       priority: 'High',
-      audience: 'All (Students & Faculty)',
+      audienceMode: 'all',
+      selectedYears: ['1st Year'],
       category: 'Department'
     });
   };
+
+  const filterTabs = [
+    { id: 'All', label: 'All Circulars' },
+    { id: 'both', label: 'Students & Faculty' },
+    { id: 'students-all', label: 'All Students' },
+    ...STUDENT_YEARS.map((y) => ({ id: y, label: y })),
+    { id: 'faculty', label: 'Faculty Only' }
+  ];
+
+  const filteredAnnouncements = announcements.filter((ann) => {
+    if (audienceFilter === 'All') return true;
+    const resolved = resolveAudience(ann);
+    if (audienceFilter === 'both') return resolved.audienceType === 'all';
+    if (audienceFilter === 'faculty') return resolved.audienceType === 'faculty';
+    if (audienceFilter === 'students-all') {
+      return resolved.audienceType === 'students' && (resolved.targetYears.length === 0 || resolved.targetYears.length === STUDENT_YEARS.length);
+    }
+    return isVisibleToStudent(ann, audienceFilter) && resolved.audienceType === 'students';
+  });
+
+  const computedPreview = getComputedAudience(form);
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:'1.5rem' }}>
@@ -1133,7 +1208,7 @@ function HodAnnouncements() {
             Department Announcements & Circulars
           </h2>
           <p style={{ margin:'0.2rem 0 0', fontSize:'0.82rem', color:'var(--slate-500)' }}>
-            Broadcast real-time departmental circulars synchronized with both Student and Faculty portals
+            Broadcast circulars to Faculty, All Students, or specific Student Years (1st – 4th Year)
           </p>
         </div>
         <button
@@ -1149,11 +1224,36 @@ function HodAnnouncements() {
         </button>
       </div>
 
+      {/* Audience Filter Bar */}
+      <div style={{ display:'flex', alignItems:'center', gap:'0.45rem', flexWrap:'wrap' }}>
+        {filterTabs.map((tab) => {
+          const active = audienceFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setAudienceFilter(tab.id)}
+              style={{
+                padding:'0.4rem 0.85rem',
+                borderRadius:9999,
+                border: active ? `1px solid ${HOD_PURPLE}` : '1px solid #e2e8f0',
+                background: active ? HOD_PURPLE_LIGHT : '#ffffff',
+                color: active ? HOD_PURPLE : 'var(--slate-600)',
+                fontSize:'0.76rem',
+                fontWeight: active ? 700 : 600,
+                cursor:'pointer'
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Broadcast Creation Modal */}
       {showCreate && (
         <div style={{ position:'fixed', inset:0, background:'rgba(15,23,42,0.5)', zIndex:70,
           display:'flex', alignItems:'center', justifyContent:'center', padding:'1rem' }}>
-          <div style={{ background:'#fff', borderRadius:20, maxWidth:560, width:'100%', padding:'1.75rem',
+          <div style={{ background:'#fff', borderRadius:20, maxWidth:580, width:'100%', padding:'1.75rem',
             maxHeight:'90vh', overflowY:'auto' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1.25rem' }}>
               <div>
@@ -1161,10 +1261,10 @@ function HodAnnouncements() {
                   Compose Department Circular
                 </h3>
                 <p style={{ margin:'0.2rem 0 0', fontSize:'0.78rem', color:'var(--slate-500)' }}>
-                  This notice will be immediately broadcast to Student and Faculty logins.
+                  Delivering to: <strong style={{ color: HOD_PURPLE }}>{computedPreview.label}</strong>
                 </p>
               </div>
-              <button onClick={() => setShowCreate(false)} style={{ background:'none', border:'none', cursor:'pointer', color:'var(--slate-400)' }}>
+              <button onClick={() => { setShowCreate(false); setFormError(''); }} style={{ background:'none', border:'none', cursor:'pointer', color:'var(--slate-400)' }}>
                 <X size={20} />
               </button>
             </div>
@@ -1197,19 +1297,29 @@ function HodAnnouncements() {
                 />
               </div>
 
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:'0.75rem' }}>
+              <div style={{ display:'grid', gridTemplateColumns:'1.25fr 0.85fr 0.9fr', gap:'0.75rem' }}>
                 <div>
                   <label style={{ display:'block', fontSize:'0.78rem', fontWeight:700, color:'var(--slate-700)', marginBottom:'0.3rem' }}>
                     Target Audience
                   </label>
                   <select
-                    value={form.audience}
-                    onChange={e => setForm(p => ({...p, audience:e.target.value}))}
+                    value={form.audienceMode}
+                    onChange={e => {
+                      setFormError('');
+                      setForm(p => ({...p, audienceMode:e.target.value}));
+                    }}
                     style={{ width:'100%', padding:'0.65rem', borderRadius:9, border:'1px solid #e2e8f0', fontSize:'0.82rem', boxSizing:'border-box', background:'#fff' }}
                   >
-                    <option>All (Students & Faculty)</option>
-                    <option>Students Only</option>
-                    <option>Faculty Only</option>
+                    <option value="all">All (Students & Faculty)</option>
+                    <optgroup label="Students (By Year)">
+                      <option value="students-all">All Students (1st – 4th Year)</option>
+                      <option value="1st Year">1st Year Students</option>
+                      <option value="2nd Year">2nd Year Students</option>
+                      <option value="3rd Year">3rd Year Students</option>
+                      <option value="4th Year">4th Year Students</option>
+                      <option value="students-multi">Select Multiple Years...</option>
+                    </optgroup>
+                    <option value="faculty">Faculty Only</option>
                   </select>
                 </div>
 
@@ -1245,10 +1355,45 @@ function HodAnnouncements() {
                 </div>
               </div>
 
+              {form.audienceMode === 'students-multi' && (
+                <div style={{ padding:'0.85rem', borderRadius:10, background:'#f8fafc', border:'1px solid #e2e8f0' }}>
+                  <p style={{ margin:'0 0 0.5rem', fontSize:'0.76rem', fontWeight:700, color:'var(--slate-700)' }}>
+                    Select Student Years to Receive This Circular:
+                  </p>
+                  <div style={{ display:'flex', flexWrap:'wrap', gap:'0.5rem' }}>
+                    {STUDENT_YEARS.map((yr) => {
+                      const checked = form.selectedYears.includes(yr);
+                      return (
+                        <button
+                          key={yr}
+                          type="button"
+                          onClick={() => toggleYear(yr)}
+                          style={{
+                            padding:'0.4rem 0.85rem',
+                            borderRadius:8,
+                            border: checked ? `1.5px solid ${HOD_PURPLE}` : '1px solid #cbd5e1',
+                            background: checked ? HOD_PURPLE_LIGHT : '#ffffff',
+                            color: checked ? HOD_PURPLE : 'var(--slate-600)',
+                            fontSize:'0.78rem',
+                            fontWeight:700,
+                            cursor:'pointer'
+                          }}
+                        >
+                          {checked ? '✓ ' : ''}{yr}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {formError && (
+                    <p style={{ margin:'0.45rem 0 0', fontSize:'0.74rem', color:'#dc2626', fontWeight:600 }}>{formError}</p>
+                  )}
+                </div>
+              )}
+
               <div style={{ display:'flex', justifyContent:'flex-end', gap:'0.5rem', marginTop:'0.75rem' }}>
                 <button
                   type="button"
-                  onClick={() => setShowCreate(false)}
+                  onClick={() => { setShowCreate(false); setFormError(''); }}
                   style={{ padding:'0.6rem 1rem', borderRadius:8, background:'#f1f5f9', border:'none', fontSize:'0.82rem', fontWeight:600, cursor:'pointer' }}
                 >
                   Cancel
@@ -1267,61 +1412,69 @@ function HodAnnouncements() {
 
       {/* Announcements List */}
       <div style={{ display:'flex', flexDirection:'column', gap:'1rem' }}>
-        {announcements.map((ann) => (
-          <div
-            key={ann.id}
-            className="portal-card"
-            style={{
-              padding:'1.5rem',
-              display:'flex',
-              flexDirection:'column',
-              gap:'0.75rem',
-              borderLeft: ann.priority === 'High' ? '4px solid #e11d48' : '4px solid #7c3aed'
-            }}
-          >
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:'0.5rem' }}>
-              <div style={{ display:'flex', alignItems:'center', gap:'0.5rem' }}>
-                {statusBadge(ann.priority || 'Normal')}
-                <span style={{ fontSize:'0.72rem', fontWeight:700, padding:'0.2rem 0.6rem', borderRadius:9999, background:'#f1f5f9', color:'var(--slate-700)' }}>
-                  {ann.category || 'Department'}
-                </span>
-                <span style={{ fontSize:'0.72rem', fontWeight:800, padding:'0.2rem 0.6rem', borderRadius:9999, background:'#e0e7ff', color:'#4338ca' }}>
-                  Audience: {ann.audience || 'All (Students & Faculty)'}
-                </span>
-              </div>
-
-              <div style={{ display:'flex', alignItems:'center', gap:'0.75rem' }}>
-                <span style={{ fontSize:'0.75rem', color:'var(--slate-400)' }}>
-                  📅 {ann.date} {ann.time && `· ${ann.time}`}
-                </span>
-                <button
-                  onClick={() => deleteHodAnnouncement(ann.id)}
-                  style={{ background:'none', border:'none', color:'#dc2626', cursor:'pointer', padding:'0.25rem' }}
-                  title="Delete Announcement"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-
-            <h3 style={{ margin:0, fontSize:'1.05rem', fontWeight:800, color:'var(--slate-900)' }}>
-              {ann.title}
-            </h3>
-
-            <p style={{ margin:0, fontSize:'0.88rem', color:'var(--slate-600)', lineHeight:1.6 }}>
-              {ann.content || ann.message}
-            </p>
-
-            <div style={{ paddingTop:'0.75rem', borderTop:'1px solid #f1f5f9', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-              <span style={{ fontSize:'0.75rem', color:'var(--slate-400)' }}>
-                Issued by: <strong>{ann.author || 'Dr. P. Deepalakshmi'}</strong> (HOD, CSE)
-              </span>
-              <span style={{ fontSize:'0.72rem', color:'#059669', fontWeight:700 }}>
-                ✓ Synced to Student & Faculty Portals
-              </span>
-            </div>
+        {filteredAnnouncements.length === 0 ? (
+          <div className="portal-card" style={{ padding:'2.5rem', textAlign:'center', color:'var(--slate-500)', fontSize:'0.88rem' }}>
+            No circulars found for the selected audience filter.
           </div>
-        ))}
+        ) : filteredAnnouncements.map((ann) => {
+          const resolved = resolveAudience(ann);
+          const badgeColors = getAudienceBadgeColors(ann);
+          return (
+            <div
+              key={ann.id}
+              className="portal-card"
+              style={{
+                padding:'1.5rem',
+                display:'flex',
+                flexDirection:'column',
+                gap:'0.75rem',
+                borderLeft: ann.priority === 'High' ? '4px solid #e11d48' : '4px solid #7c3aed'
+              }}
+            >
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:'0.5rem' }}>
+                <div style={{ display:'flex', alignItems:'center', gap:'0.5rem', flexWrap:'wrap' }}>
+                  {statusBadge(ann.priority || 'Normal')}
+                  <span style={{ fontSize:'0.72rem', fontWeight:700, padding:'0.2rem 0.6rem', borderRadius:9999, background:'#f1f5f9', color:'var(--slate-700)' }}>
+                    {ann.category || 'Department'}
+                  </span>
+                  <span style={{ fontSize:'0.72rem', fontWeight:800, padding:'0.2rem 0.6rem', borderRadius:9999, background:badgeColors.bg, color:badgeColors.color, border:`1px solid ${badgeColors.border}` }}>
+                    Audience: {resolved.label}
+                  </span>
+                </div>
+
+                <div style={{ display:'flex', alignItems:'center', gap:'0.75rem' }}>
+                  <span style={{ fontSize:'0.75rem', color:'var(--slate-400)' }}>
+                    📅 {ann.date} {ann.time && `· ${ann.time}`}
+                  </span>
+                  <button
+                    onClick={() => deleteHodAnnouncement(ann.id)}
+                    style={{ background:'none', border:'none', color:'#dc2626', cursor:'pointer', padding:'0.25rem' }}
+                    title="Delete Announcement"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+
+              <h3 style={{ margin:0, fontSize:'1.05rem', fontWeight:800, color:'var(--slate-900)' }}>
+                {ann.title}
+              </h3>
+
+              <p style={{ margin:0, fontSize:'0.88rem', color:'var(--slate-600)', lineHeight:1.6 }}>
+                {ann.content || ann.message}
+              </p>
+
+              <div style={{ paddingTop:'0.75rem', borderTop:'1px solid #f1f5f9', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:'0.5rem' }}>
+                <span style={{ fontSize:'0.75rem', color:'var(--slate-400)' }}>
+                  Issued by: <strong>{ann.author || 'Dr. P. Deepalakshmi'}</strong> (HOD, CSE)
+                </span>
+                <span style={{ fontSize:'0.72rem', color:'#059669', fontWeight:700 }}>
+                  ✓ Delivered to: {resolved.label}
+                </span>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

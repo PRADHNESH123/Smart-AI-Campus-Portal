@@ -1,34 +1,117 @@
 // Mock data for Kalasalingam University - Smart Campus Student Portal
 
-export const initialStudentData = {
-  name: "Arun Kumar M",
-  registerNumber: "99240040191",
-  studentId: "99240040191",
-  department: "Computer Science and Engineering",
-  deptShort: "CSE",
-  program: "B.Tech Computer Science and Engineering",
-  year: "3rd Year",
-  semester: "Semester 5",
-  section: "B",
-  batch: "2024 - 2028",
-  email: "99240040191@klu.ac.in",
-  phone: "+91 98765 43210",
-  bloodGroup: "O+ve",
-  advisor: "Dr. K. Senthil Nathan (Associate Professor, CSE)",
-  avatar: "",
-  cgpa: "8.64",
-  attendance: "91.5%",
-  enrolledCredits: 22,
-  address: "Room 304, Bharathi Men's Hostel, Kalasalingam University Campus"
-};
+export const STUDENT_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+
+export const studentAccounts = [
+  {
+    name: "Meenakshi S",
+    registerNumber: "99260040101",
+    studentId: "99260040101",
+    password: "student123",
+    department: "Computer Science and Engineering",
+    deptShort: "CSE",
+    program: "B.Tech Computer Science and Engineering",
+    year: "1st Year",
+    semester: "Semester 1",
+    section: "A",
+    batch: "2026 - 2030",
+    email: "99260040101@klu.ac.in",
+    phone: "+91 98765 43240",
+    bloodGroup: "A+ve",
+    advisor: "Dr. S. Usha Rani (Associate Professor, CSE)",
+    avatar: "",
+    cgpa: "8.70",
+    attendance: "88.8%",
+    enrolledCredits: 20,
+    address: "Room 112, Thamarai Women's Hostel, Kalasalingam University Campus"
+  },
+  {
+    name: "Suresh M",
+    registerNumber: "99250040101",
+    studentId: "99250040101",
+    password: "student123",
+    department: "Computer Science and Engineering",
+    deptShort: "CSE",
+    program: "B.Tech Computer Science and Engineering",
+    year: "2nd Year",
+    semester: "Semester 3",
+    section: "A",
+    batch: "2025 - 2029",
+    email: "99250040101@klu.ac.in",
+    phone: "+91 98765 43230",
+    bloodGroup: "B+ve",
+    advisor: "Ms. V. Kavitha (Assistant Professor, CSE)",
+    avatar: "",
+    cgpa: "8.05",
+    attendance: "86.0%",
+    enrolledCredits: 21,
+    address: "Room 208, Bharathi Men's Hostel, Kalasalingam University Campus"
+  },
+  {
+    name: "Arun Kumar M",
+    registerNumber: "99240040191",
+    studentId: "99240040191",
+    password: "student123",
+    department: "Computer Science and Engineering",
+    deptShort: "CSE",
+    program: "B.Tech Computer Science and Engineering",
+    year: "3rd Year",
+    semester: "Semester 5",
+    section: "B",
+    batch: "2024 - 2028",
+    email: "99240040191@klu.ac.in",
+    phone: "+91 98765 43210",
+    bloodGroup: "O+ve",
+    advisor: "Dr. K. Senthil Nathan (Associate Professor, CSE)",
+    avatar: "",
+    cgpa: "8.64",
+    attendance: "91.5%",
+    enrolledCredits: 22,
+    address: "Room 304, Bharathi Men's Hostel, Kalasalingam University Campus"
+  },
+  {
+    name: "Mohammed Imran",
+    registerNumber: "99230040101",
+    studentId: "99230040101",
+    password: "student123",
+    department: "Computer Science and Engineering",
+    deptShort: "CSE",
+    program: "B.Tech Computer Science and Engineering",
+    year: "4th Year",
+    semester: "Semester 7",
+    section: "A",
+    batch: "2023 - 2027",
+    email: "99230040101@klu.ac.in",
+    phone: "+91 98765 43220",
+    bloodGroup: "AB+ve",
+    advisor: "Dr. B. S. Anupama (Associate Professor, CSE)",
+    avatar: "",
+    cgpa: "8.10",
+    attendance: "84.5%",
+    enrolledCredits: 18,
+    address: "Room 412, Bharathi Men's Hostel, Kalasalingam University Campus"
+  }
+];
+
+export const initialStudentData = studentAccounts.find((s) => s.year === '3rd Year');
 
 export const demoCredentials = {
   student: {
     registerNumber: "99240040191",
     regNo: "99240040191",
     password: "student123",
-    name: "Arun Kumar M"
+    name: "Arun Kumar M",
+    year: "3rd Year"
   },
+  studentsByYear: studentAccounts.map((s) => ({
+    year: s.year,
+    semester: s.semester,
+    registerNumber: s.registerNumber,
+    password: s.password,
+    name: s.name,
+    section: s.section,
+    batch: s.batch
+  })),
   faculty: {
     facultyId: "FAC-CSE-1042",
     password: "faculty123",

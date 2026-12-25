@@ -19,16 +19,23 @@ import {
   ArrowLeft,
   ExternalLink
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { usePortal } from '../context/PortalContext';
 import { useRouter } from '../router';
+import { isVisibleToStudent, resolveAudience, getAudienceBadgeColors } from '../utils/audience';
 
 export default function AnnouncementsPage() {
+  const { studentProfile } = useAuth();
   const { announcements } = usePortal();
   const { navigate } = useRouter();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedPriority, setSelectedPriority] = useState('All');
   const [copiedId, setCopiedId] = useState(null);
+
+  const visibleAnnouncements = (announcements || []).filter((ann) =>
+    isVisibleToStudent(ann, studentProfile?.year)
+  );
 
   const handleCopyLink = (id) => {
     const shareUrl = `${window.location.origin}/student/announcements#${id}`;
@@ -43,9 +50,9 @@ export default function AnnouncementsPage() {
     }
   };
 
-  const categories = ['All', 'Department', 'Examination', 'Academic', 'Event', 'Faculty'];
+  const categories = ['All', 'Department', 'Examination', 'Academic', 'Event', 'Attendance'];
 
-  const filteredAnnouncements = (announcements || []).filter((ann) => {
+  const filteredAnnouncements = visibleAnnouncements.filter((ann) => {
     const matchesSearch =
       ann.title?.toLowerCase().includes(search.toLowerCase()) ||
       (ann.content || ann.message || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -62,7 +69,7 @@ export default function AnnouncementsPage() {
     return matchesSearch && matchesCategory && matchesPriority;
   });
 
-  const highPriorityCount = (announcements || []).filter(
+  const highPriorityCount = visibleAnnouncements.filter(
     (a) => (a.priority || '').toLowerCase() === 'high'
   ).length;
 
@@ -147,7 +154,7 @@ export default function AnnouncementsPage() {
             Department Announcements & Circulars
           </h1>
           <p style={{ fontSize: '0.86rem', color: 'rgba(255, 255, 255, 0.8)', margin: '4px 0 0', maxWidth: '640px' }}>
-            Direct official circulars and notices broadcasted by the Head of Department (CSE), Deans, and Examination Controller.
+            Direct official circulars and notices for <strong>{studentProfile?.year || 'your year'}</strong> ({studentProfile?.deptShort || 'CSE'}) from the Head of Department, Deans, and Examination Controller.
           </p>
         </div>
 
@@ -164,7 +171,7 @@ export default function AnnouncementsPage() {
             }}
           >
             <p style={{ margin: 0, fontSize: '1.6rem', fontWeight: 900, color: '#ffffff' }}>
-              {(announcements || []).length}
+              {visibleAnnouncements.length}
             </p>
             <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.7)', fontWeight: 600, textTransform: 'uppercase' }}>
               Total Circulars
@@ -287,6 +294,8 @@ export default function AnnouncementsPage() {
         ) : (
           filteredAnnouncements.map((ann) => {
             const isHigh = (ann.priority || '').toLowerCase() === 'high';
+            const resolved = resolveAudience(ann);
+            const badgeColors = getAudienceBadgeColors(ann);
             return (
               <div
                 key={ann.id}
@@ -337,12 +346,12 @@ export default function AnnouncementsPage() {
                         fontWeight: 800,
                         padding: '0.2rem 0.6rem',
                         borderRadius: 9999,
-                        background: '#f5f3ff',
-                        color: '#6d28d9',
-                        border: '1px solid #ddd6fe'
+                        background: badgeColors.bg,
+                        color: badgeColors.color,
+                        border: `1px solid ${badgeColors.border}`
                       }}
                     >
-                      Target: {ann.audience || ann.target || 'All Students & Faculty'}
+                      Target: {resolved.label}
                     </span>
                   </div>
 

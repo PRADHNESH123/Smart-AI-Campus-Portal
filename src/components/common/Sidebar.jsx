@@ -20,11 +20,19 @@ import { useAuth } from '../../context/AuthContext';
 import { usePortal } from '../../context/PortalContext';
 import { useRouter } from '../../router';
 import UniversityLogo from './UniversityLogo';
+import { isVisibleToStudent } from '../../utils/audience';
 
 export default function Sidebar() {
   const { logout, studentProfile } = useAuth();
-  const { unreadNotificationsCount, mobileSidebarOpen, setMobileSidebarOpen, announcements } = usePortal();
+  const { notifications, mobileSidebarOpen, setMobileSidebarOpen, announcements } = usePortal();
   const { currentPath, navigate } = useRouter();
+
+  const visibleAnnouncementsCount = (announcements || []).filter((a) =>
+    isVisibleToStudent(a, studentProfile?.year)
+  ).length;
+  const unreadNotificationsCount = (notifications || []).filter(
+    (n) => !n.read && isVisibleToStudent(n, studentProfile?.year)
+  ).length;
 
   const navItems = [
     { label: 'Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
@@ -39,7 +47,7 @@ export default function Sidebar() {
       label: 'Announcements',
       path: '/student/announcements',
       icon: Megaphone,
-      badge: (announcements || []).length > 0 ? (announcements || []).length : null
+      badge: visibleAnnouncementsCount > 0 ? visibleAnnouncementsCount : null
     },
     { label: 'Events', path: '/student/events', icon: Calendar },
     { label: 'My Subjects', path: '/student/subjects', icon: BookOpen },
@@ -168,7 +176,7 @@ export default function Sidebar() {
                 {studentProfile.name}
               </p>
               <p style={{ fontSize: '0.72rem', color: 'var(--primary-700)', fontWeight: 500 }}>
-                {studentProfile.registerNumber} · {studentProfile.deptShort}
+                {studentProfile.registerNumber} · {studentProfile.year}
               </p>
             </div>
           </div>

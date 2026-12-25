@@ -16,11 +16,19 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { usePortal } from '../../context/PortalContext';
 import { useRouter } from '../../router';
+import { isVisibleToStudent } from '../../utils/audience';
 
 export default function Header({ pageTitle = 'Dashboard' }) {
   const { currentUser, studentProfile, logout } = useAuth();
-  const { unreadNotificationsCount, mobileSidebarOpen, setMobileSidebarOpen, searchQuery, setSearchQuery, announcements } = usePortal();
+  const { notifications, mobileSidebarOpen, setMobileSidebarOpen, searchQuery, setSearchQuery, announcements } = usePortal();
   const { currentPath, navigate } = useRouter();
+
+  const visibleAnnouncementsCount = (announcements || []).filter((a) =>
+    isVisibleToStudent(a, studentProfile?.year)
+  ).length;
+  const unreadNotificationsCount = (notifications || []).filter(
+    (n) => !n.read && isVisibleToStudent(n, studentProfile?.year)
+  ).length;
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchQuery);
@@ -154,7 +162,7 @@ export default function Header({ pageTitle = 'Dashboard' }) {
           aria-label="View announcements"
         >
           <Megaphone size={19} />
-          {(announcements || []).length > 0 && (
+          {visibleAnnouncementsCount > 0 && (
             <span
               style={{
                 position: 'absolute',
@@ -174,7 +182,7 @@ export default function Header({ pageTitle = 'Dashboard' }) {
                 border: '2px solid #ffffff'
               }}
             >
-              {(announcements || []).length}
+              {visibleAnnouncementsCount}
             </span>
           )}
         </button>

@@ -12,18 +12,29 @@ import {
   Filter,
   Megaphone
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { usePortal } from '../context/PortalContext';
 import { useRouter } from '../router';
+import { isVisibleToStudent } from '../utils/audience';
 
 export default function NotificationsPage() {
-  const { notifications, markNotificationAsRead, markAllNotificationsAsRead, unreadNotificationsCount, announcements } = usePortal();
+  const { studentProfile } = useAuth();
+  const { notifications, markNotificationAsRead, markAllNotificationsAsRead, announcements } = usePortal();
   const { navigate } = useRouter();
+
+  const visibleNotifications = (notifications || []).filter((n) =>
+    isVisibleToStudent(n, studentProfile?.year)
+  );
+  const visibleAnnouncementsCount = (announcements || []).filter((a) =>
+    isVisibleToStudent(a, studentProfile?.year)
+  ).length;
+  const unreadNotificationsCount = visibleNotifications.filter((n) => !n.read).length;
 
   const [activeCategory, setActiveCategory] = useState('All');
 
   const categories = ['All', 'Academic', 'Examination', 'Department', 'Events', 'General'];
 
-  const filteredNotifications = notifications.filter((notif) => {
+  const filteredNotifications = visibleNotifications.filter((notif) => {
     if (activeCategory === 'All') return true;
     return notif.category.toLowerCase() === activeCategory.toLowerCase();
   });
@@ -117,7 +128,7 @@ export default function NotificationsPage() {
             }}
           >
             <Megaphone size={16} />
-            <span>Official Circulars & Bulletins ({announcements?.length || 0}) ↗</span>
+            <span>Official Circulars & Bulletins ({visibleAnnouncementsCount}) ↗</span>
           </button>
 
           {/* Action Button: Mark all read */}
@@ -152,7 +163,7 @@ export default function NotificationsPage() {
       >
         {categories.map((cat) => {
           const isSelected = activeCategory === cat;
-          const count = cat === 'All' ? notifications.length : notifications.filter((n) => n.category.toLowerCase() === cat.toLowerCase()).length;
+          const count = cat === 'All' ? visibleNotifications.length : visibleNotifications.filter((n) => n.category.toLowerCase() === cat.toLowerCase()).length;
 
           return (
             <button
@@ -308,7 +319,7 @@ export default function NotificationsPage() {
 
                     {/* Description */}
                     <p style={{ fontSize: '0.88rem', color: 'var(--slate-600)', margin: 0, lineHeight: 1.5 }}>
-                      {notif.description}
+                      {notif.description || notif.message}
                     </p>
 
                     {/* Date and Time Footer */}
