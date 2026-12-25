@@ -5,7 +5,6 @@ import {
   X, 
   Send, 
   RotateCcw, 
-  Key, 
   CheckCircle2, 
   AlertCircle,
   Clock,
@@ -40,9 +39,6 @@ export default function CampusAIAssistant() {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showKeyModal, setShowKeyModal] = useState(false);
-  const [apiKeyInput, setApiKeyInput] = useState(() => localStorage.getItem('klu_gemini_api_key') || '');
-  const [keySavedStatus, setKeySavedStatus] = useState('');
   const [backendStatus, setBackendStatus] = useState(() => ({
     online: false,
     hasKey: Boolean(localStorage.getItem('klu_gemini_api_key'))
@@ -250,32 +246,6 @@ export default function CampusAIAssistant() {
     }
   };
 
-  const handleSaveApiKey = async (e) => {
-    e.preventDefault();
-    const key = apiKeyInput.trim();
-    if (!key) return;
-
-    localStorage.setItem('klu_gemini_api_key', key);
-    setKeySavedStatus('Key saved in browser!');
-    setBackendStatus((prev) => ({ ...prev, hasKey: true }));
-
-    try {
-      await fetch('/api/config/key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ api_key: key })
-      });
-    } catch {
-      // Ignored if on static Netlify host
-    }
-
-    setTimeout(() => {
-      setShowKeyModal(false);
-      setKeySavedStatus('');
-      setApiKeyInput('');
-    }, 1200);
-  };
-
   const clearChat = () => {
     setMessages([
       {
@@ -480,7 +450,7 @@ export default function CampusAIAssistant() {
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              backgroundColor: backendStatus.online ? '#22c55e' : '#eab308'
+              backgroundColor: '#22c55e'
             }}
           />
         </button>
@@ -542,13 +512,14 @@ export default function CampusAIAssistant() {
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700 }}>KLU CampusGenie</h3>
+                  <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#ffffff' }}>KLU CampusGenie</h3>
                   <span
                     style={{
                       fontSize: '0.68rem',
                       padding: '1px 6px',
                       borderRadius: '8px',
                       background: 'rgba(255, 255, 255, 0.2)',
+                      color: '#ffffff',
                       fontWeight: 600
                     }}
                   >
@@ -561,31 +532,17 @@ export default function CampusAIAssistant() {
                       width: '6px',
                       height: '6px',
                       borderRadius: '50%',
-                      backgroundColor: backendStatus.hasKey ? '#4ade80' : '#fbbf24'
+                      backgroundColor: '#4ade80'
                     }}
                   />
-                  <span style={{ fontSize: '0.75rem', opacity: 0.9 }}>
-                    {backendStatus.hasKey ? 'Gemini 3.8 Live' : 'Campus Mode Ready'}
+                  <span style={{ fontSize: '0.75rem', color: '#ffffff', opacity: 0.92 }}>
+                    Online · KLU AI Ready
                   </span>
                 </div>
               </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <button
-                onClick={() => setShowKeyModal(!showKeyModal)}
-                title="Configure Gemini API Key"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'rgba(255,255,255,0.8)',
-                  cursor: 'pointer',
-                  padding: '6px',
-                  borderRadius: '8px'
-                }}
-              >
-                <Key size={17} />
-              </button>
               <button
                 onClick={clearChat}
                 title="Clear Conversation"
@@ -616,65 +573,6 @@ export default function CampusAIAssistant() {
               </button>
             </div>
           </div>
-
-          {/* Quick API Key Drawer/Modal overlay */}
-          {showKeyModal && (
-            <div
-              style={{
-                backgroundColor: '#f8fafc',
-                padding: '14px 16px',
-                borderBottom: '1px solid #e2e8f0',
-                fontSize: '0.82rem'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span style={{ fontWeight: 600, color: '#1e293b' }}>Google Gemini API Key</span>
-                <button
-                  onClick={() => setShowKeyModal(false)}
-                  style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b' }}
-                >
-                  <X size={15} />
-                </button>
-              </div>
-              <p style={{ margin: '0 0 8px', color: '#64748b', fontSize: '0.78rem' }}>
-                Paste your key from Google AI Studio to unlock full autonomous reasoning:
-              </p>
-              <form onSubmit={handleSaveApiKey} style={{ display: 'flex', gap: '6px' }}>
-                <input
-                  type="password"
-                  placeholder="AIzaSy..."
-                  value={apiKeyInput}
-                  onChange={(e) => setApiKeyInput(e.target.value)}
-                  style={{
-                    flex: 1,
-                    padding: '6px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '0.8rem'
-                  }}
-                />
-                <button
-                  type="submit"
-                  style={{
-                    padding: '6px 12px',
-                    backgroundColor: '#1d4ed8',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Save
-                </button>
-              </form>
-              {keySavedStatus && (
-                <div style={{ marginTop: '6px', color: '#059669', fontSize: '0.76rem', fontWeight: 600 }}>
-                  {keySavedStatus}
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Messages list */}
           <div
