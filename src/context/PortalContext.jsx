@@ -1,9 +1,38 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { initialEvents, initialNotifications, initialActivityLog, initialLeavesData, assignmentsData } from '../data/mockData';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  initialEvents,
+  initialNotifications,
+  initialActivityLog,
+  initialLeavesData,
+  assignmentsData
+} from '../data/mockData';
 import { hodAnnouncementsInitial } from '../data/hodMockData';
 import { formatAudienceLabel, sortYears, resolveAudience } from '../utils/audience';
+import { supabase } from '../lib/supabase';
+import {
+  mapAnnouncementFromDb,
+  mapAnnouncementToDb,
+  mapEventFromDb,
+  mapEventToDb,
+  mapNotificationFromDb,
+  mapNotificationToDb,
+  mapLeaveFromDb,
+  mapLeaveToDb,
+  mapAssignmentFromDb,
+  mapAssignmentToDb,
+  mapActivityFromDb,
+  mapActivityToDb
+} from '../lib/supabaseMappers';
 
 const PortalContext = createContext();
+
+function upsertById(list, item) {
+  const exists = list.some((row) => row.id === item.id);
+  if (exists) {
+    return list.map((row) => (row.id === item.id ? item : row));
+  }
+  return [item, ...list];
+}
 
 export function PortalProvider({ children }) {
   const [events, setEvents] = useState(() => {
@@ -11,10 +40,9 @@ export function PortalProvider({ children }) {
       const stored = localStorage.getItem('klu_events');
       if (stored) {
         const parsed = JSON.parse(stored);
-        // Ensure pending events exist for demoing HOD approval
-        const hasPending = parsed.some(e => e.id === 'evt-pending-01');
+        const hasPending = parsed.some((e) => e.id === 'evt-pending-01');
         if (!hasPending) {
-          const pendingItems = initialEvents.filter(e => e.id.startsWith('evt-pending'));
+          const pendingItems = initialEvents.filter((e) => e.id.startsWith('evt-pending'));
           return [...parsed, ...pendingItems];
         }
         return parsed;
@@ -31,7 +59,6 @@ export function PortalProvider({ children }) {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          // One-time migration to add sample year-specific circulars while preserving user broadcasts
           const migrated = localStorage.getItem('klu_announcements_year_v1');
           if (!migrated) {
             localStorage.setItem('klu_announcements_year_v1', '1');
@@ -71,7 +98,6 @@ export function PortalProvider({ children }) {
     return initialActivityLog;
   });
 
-  // Shared Leaves (Student Apply <-> Faculty Approvals)
   const [leaves, setLeaves] = useState(() => {
     try {
       const stored = localStorage.getItem('klu_leaves');
@@ -82,7 +108,6 @@ export function PortalProvider({ children }) {
     return initialLeavesData;
   });
 
-  // Shared Assignments (Faculty Post <-> Student Submit)
   const [assignments, setAssignments] = useState(() => {
     try {
       const stored = localStorage.getItem('klu_assignments');
@@ -93,12 +118,13 @@ export function PortalProvider({ children }) {
     return assignmentsData;
   });
 
+  const [supabaseStatus, setSupabaseStatus] = useState(supabase ? 'connecting' : 'offline');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEventModal, setSelectedEventModal] = useState(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
-  // Sync state to localStorage
+  // Persist local cache for instant load & offline resilience
   useEffect(() => {
     localStorage.setItem('klu_events', JSON.stringify(events));
   }, [events]);
@@ -123,6 +149,125 @@ export function PortalProvider({ children }) {
     localStorage.setItem('klu_assignments', JSON.stringify(assignments));
   }, [assignments]);
 
+  // Safe async helper to persist mutations to Supabase without blocking optimistic UI
+  const runDbWrite = useCallback(async (label, promise) => {
+    if (!supabase) return;
+    try {
+      const { error } = await promise;
+      if (error) {
+        console.warn(`Supabase ${label} failed:`, error.message);
+      }
+    } catch (err) {
+      console.warn(`Supabase ${label} exception:`, err);
+    }
+  }, []);
+
+  // Hydrate all shared portal tables from Supabase + subscribe to Realtime changes
+  useEffect(() => {
+    if (!supabase) {
+      setSupabaseStatus('offline');
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadAllFromSupabase = async () => {
+      try {
+        const [annRes, evtRes, notifRes, leaveRes, asgnRes, actRes] = await Promise.all([
+          supabase.from('announcements').select('*').order('created_at', { ascending: false }),
+          supabase.from('events').select('*').order('created_at', { ascending: false }),
+          supabase.from('notifications').select('*').order('created_at', { ascending: false }),
+          supabase.from('leaves').select('*').order('created_at', { ascending: false }),
+          supabase.from('assignments').select('*').order('created_at', { ascending: false }),
+          supabase.from('activity_logs').select('*').order('created_at', { ascending: false })
+        ]);
+
+        if (cancelled) return;
+
+        const hasAnyError =
+          annRes.error || evtRes.error || notifRes.error || leaveRes.error || asgnRes.error || actRes.error;
+
+        if (!annRes.error && annRes.data) setAnnouncements(annRes.data.map(mapAnnouncementFromDb));
+        if (!evtRes.error && evtRes.data) setEvents(evtRes.data.map(mapEventFromDb));
+        if (!notifRes.error && notifRes.data) setNotifications(notifRes.data.map(mapNotificationFromDb));
+        if (!leaveRes.error && leaveRes.data) setLeaves(leaveRes.data.map(mapLeaveFromDb));
+        if (!asgnRes.error && asgnRes.data) setAssignments(asgnRes.data.map(mapAssignmentFromDb));
+        if (!actRes.error && actRes.data) setActivityLog(actRes.data.map(mapActivityFromDb));
+
+        setSupabaseStatus(hasAnyError ? 'degraded' : 'connected');
+      } catch (err) {
+        if (!cancelled) {
+          console.warn('Supabase initial sync failed, using cached state:', err);
+          setSupabaseStatus('offline');
+        }
+      }
+    };
+
+    loadAllFromSupabase();
+
+    // Cross-device Realtime channel
+    const channel = supabase
+      .channel('klu-campus-portal-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          setAnnouncements((prev) => prev.filter((a) => a.id !== payload.old?.id));
+        } else if (payload.new) {
+          const item = mapAnnouncementFromDb(payload.new);
+          setAnnouncements((prev) => upsertById(prev, item));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          setEvents((prev) => prev.filter((e) => e.id !== payload.old?.id));
+        } else if (payload.new) {
+          const item = mapEventFromDb(payload.new);
+          setEvents((prev) => upsertById(prev, item));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          setNotifications((prev) => prev.filter((n) => n.id !== payload.old?.id));
+        } else if (payload.new) {
+          const item = mapNotificationFromDb(payload.new);
+          setNotifications((prev) => upsertById(prev, item));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'leaves' }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          setLeaves((prev) => prev.filter((l) => l.id !== payload.old?.id));
+        } else if (payload.new) {
+          const item = mapLeaveFromDb(payload.new);
+          setLeaves((prev) => upsertById(prev, item));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'assignments' }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          setAssignments((prev) => prev.filter((a) => a.id !== payload.old?.id));
+        } else if (payload.new) {
+          const item = mapAssignmentFromDb(payload.new);
+          setAssignments((prev) => upsertById(prev, item));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'activity_logs' }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          setActivityLog((prev) => prev.filter((a) => a.id !== payload.old?.id));
+        } else if (payload.new) {
+          const item = mapActivityFromDb(payload.new);
+          setActivityLog((prev) => upsertById(prev, item));
+        }
+      })
+      .subscribe((status) => {
+        if (!cancelled && status === 'SUBSCRIBED') {
+          setSupabaseStatus('connected');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => {
@@ -130,50 +275,69 @@ export function PortalProvider({ children }) {
     }, 3500);
   };
 
+  const addCustomActivity = (action, details, category = 'General', icon = 'Activity') => {
+    const newActivity = {
+      id: `act-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      action,
+      details,
+      timestamp: 'Just now',
+      category,
+      icon
+    };
+    setActivityLog((prev) => [newActivity, ...prev]);
+    if (supabase) {
+      runDbWrite('insert activity', supabase.from('activity_logs').insert(mapActivityToDb(newActivity)));
+    }
+  };
+
+  const pushNotification = (notif) => {
+    const enriched = {
+      audience: 'All Students',
+      audienceType: 'students',
+      targetYears: [],
+      ...notif,
+      message: notif.message || notif.description || '',
+      description: notif.description || notif.message || ''
+    };
+    setNotifications((prev) => [enriched, ...prev]);
+    if (supabase) {
+      runDbWrite('insert notification', supabase.from('notifications').insert(mapNotificationToDb(enriched)));
+    }
+  };
+
   const toggleEventRegistration = (eventId) => {
     const targetEvent = events.find((e) => e.id === eventId);
     if (!targetEvent) return;
 
     const willBeRegistered = !targetEvent.registered;
+    const registeredAt = willBeRegistered ? new Date().toISOString().replace('T', ' ').slice(0, 16) : null;
 
     setEvents((prev) =>
-      prev.map((e) => {
-        if (e.id === eventId) {
-          return {
-            ...e,
-            registered: willBeRegistered,
-            registeredAt: willBeRegistered ? new Date().toISOString().replace('T', ' ').slice(0, 16) : null
-          };
-        }
-        return e;
-      })
+      prev.map((e) => (e.id === eventId ? { ...e, registered: willBeRegistered, registeredAt } : e))
     );
 
-    // Update selected modal if open
-    setSelectedEventModal((prev) => {
-      if (prev && prev.id === eventId) {
-        return {
-          ...prev,
-          registered: willBeRegistered,
-          registeredAt: willBeRegistered ? new Date().toISOString().replace('T', ' ').slice(0, 16) : null
-        };
-      }
-      return prev;
-    });
+    setSelectedEventModal((prev) =>
+      prev && prev.id === eventId ? { ...prev, registered: willBeRegistered, registeredAt } : prev
+    );
 
-    // Add activity log
-    const newActivity = {
-      id: `act-${Date.now()}`,
-      action: willBeRegistered ? 'Event Registration' : 'Registration Cancelled',
-      details: willBeRegistered
+    if (supabase) {
+      runDbWrite(
+        'toggle event registration',
+        supabase
+          .from('events')
+          .update({ registered: willBeRegistered, registered_at: registeredAt })
+          .eq('id', eventId)
+      );
+    }
+
+    addCustomActivity(
+      willBeRegistered ? 'Event Registration' : 'Registration Cancelled',
+      willBeRegistered
         ? `Registered for ${targetEvent.name}`
         : `Cancelled registration for ${targetEvent.name}`,
-      timestamp: 'Just now',
-      category: 'Events',
-      icon: willBeRegistered ? 'CalendarCheck' : 'CalendarX'
-    };
-
-    setActivityLog((prev) => [newActivity, ...prev]);
+      'Events',
+      willBeRegistered ? 'CalendarCheck' : 'CalendarX'
+    );
 
     if (willBeRegistered) {
       showToast(`Registration Successful! You have registered for ${targetEvent.name}.`, 'success');
@@ -183,26 +347,21 @@ export function PortalProvider({ children }) {
   };
 
   const markNotificationAsRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    if (supabase) {
+      runDbWrite('mark notification read', supabase.from('notifications').update({ read: true }).eq('id', id));
+    }
   };
 
   const markAllNotificationsAsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    if (supabase) {
+      runDbWrite(
+        'mark all notifications read',
+        supabase.from('notifications').update({ read: true }).eq('read', false)
+      );
+    }
     showToast('All notifications marked as read', 'info');
-  };
-
-  const addCustomActivity = (action, details, category = 'General', icon = 'Activity') => {
-    const newActivity = {
-      id: `act-${Date.now()}`,
-      action,
-      details,
-      timestamp: 'Just now',
-      category,
-      icon
-    };
-    setActivityLog((prev) => [newActivity, ...prev]);
   };
 
   // -------------------------------------------------------------
@@ -228,19 +387,19 @@ export function PortalProvider({ children }) {
     };
 
     setLeaves((prev) => [newLeave, ...prev]);
+    if (supabase) {
+      runDbWrite('insert leave', supabase.from('leaves').insert(mapLeaveToDb(newLeave)));
+    }
 
-    // Student notification
-    const newNotif = {
+    pushNotification({
       id: `notif-${Date.now()}`,
       title: 'Leave Application Submitted',
       message: `Your leave request for ${data.leaveType} (${data.fromDate} to ${data.toDate}) has been submitted to your Class Advisor for approval.`,
       category: 'Academic',
       date: 'Just now',
       read: false
-    };
-    setNotifications((prev) => [newNotif, ...prev]);
+    });
 
-    // Student activity
     addCustomActivity(
       'Leave Application Submitted',
       `Applied for ${data.leaveType} (${data.fromDate} to ${data.toDate}) - Pending Advisor Approval`,
@@ -253,39 +412,42 @@ export function PortalProvider({ children }) {
   };
 
   const updateLeaveStatus = (leaveId, newStatus, facultyRemark, facultyName = 'Dr. K. Senthil Nathan') => {
+    const remark = facultyRemark || (newStatus === 'Approved' ? 'Approved by Class Advisor.' : 'Rejected.');
     let affectedLeave = null;
 
     setLeaves((prev) =>
       prev.map((l) => {
         if (l.id === leaveId) {
-          affectedLeave = {
-            ...l,
-            status: newStatus,
-            remark: facultyRemark || (newStatus === 'Approved' ? 'Approved by Class Advisor.' : 'Rejected.'),
-            approvedBy: facultyName
-          };
+          affectedLeave = { ...l, status: newStatus, remark, approvedBy: facultyName };
           return affectedLeave;
         }
         return l;
       })
     );
 
+    if (supabase) {
+      runDbWrite(
+        'update leave status',
+        supabase
+          .from('leaves')
+          .update({ status: newStatus, remark, approved_by: facultyName })
+          .eq('id', leaveId)
+      );
+    }
+
     if (affectedLeave) {
-      // Add notification for student
       const notifTitle = newStatus === 'Approved' ? 'Leave Application Approved' : 'Leave Application Rejected';
       const notifMsg = `${facultyName} has ${newStatus.toLowerCase()} your ${affectedLeave.type} (${affectedLeave.from} to ${affectedLeave.to}). Remarks: ${facultyRemark || 'None'}`;
-      
-      const newNotif = {
+
+      pushNotification({
         id: `notif-${Date.now()}`,
         title: notifTitle,
         message: notifMsg,
         category: 'Important',
         date: 'Just now',
         read: false
-      };
-      setNotifications((prev) => [newNotif, ...prev]);
+      });
 
-      // Add activity
       addCustomActivity(
         `Leave Request ${newStatus}`,
         `${affectedLeave.type} was ${newStatus.toLowerCase()} by ${facultyName}`,
@@ -326,19 +488,19 @@ export function PortalProvider({ children }) {
     };
 
     setAssignments((prev) => [newAsgn, ...prev]);
+    if (supabase) {
+      runDbWrite('insert assignment', supabase.from('assignments').insert(mapAssignmentToDb(newAsgn)));
+    }
 
-    // Student notification
-    const newNotif = {
+    pushNotification({
       id: `notif-${Date.now()}`,
       title: `New Assignment: ${data.title}`,
       message: `${newAsgn.faculty} posted a new ${newAsgn.type} for ${newAsgn.subject} (Batch ${newAsgn.batch}). Due date: ${newAsgn.dueDate}.`,
       category: 'Assignments',
       date: 'Just now',
       read: false
-    };
-    setNotifications((prev) => [newNotif, ...prev]);
+    });
 
-    // Activity log
     addCustomActivity(
       'New Assignment Posted',
       `${newAsgn.title} posted by ${newAsgn.faculty} for ${newAsgn.subject}`,
@@ -372,18 +534,30 @@ export function PortalProvider({ children }) {
     );
 
     if (submittedAsgn) {
-      // Notification
-      const newNotif = {
+      if (supabase) {
+        runDbWrite(
+          'submit assignment',
+          supabase
+            .from('assignments')
+            .update({
+              status: 'Submitted',
+              submitted_date: nowStr,
+              submitted_file: fileName,
+              submissions_count: submittedAsgn.submissionsCount
+            })
+            .eq('id', assignmentId)
+        );
+      }
+
+      pushNotification({
         id: `notif-${Date.now()}`,
         title: `Assignment Submitted: ${submittedAsgn.title}`,
         message: `Successfully submitted "${submittedAsgn.title}" on ${nowStr} (${fileName}). Faculty will evaluate soon.`,
         category: 'Assignments',
         date: 'Just now',
         read: false
-      };
-      setNotifications((prev) => [newNotif, ...prev]);
+      });
 
-      // Activity
       addCustomActivity(
         'Assignment Submitted',
         `Submitted "${submittedAsgn.title}" (${fileName}) for ${submittedAsgn.subject}`,
@@ -397,6 +571,9 @@ export function PortalProvider({ children }) {
 
   const deleteAssignment = (assignmentId) => {
     setAssignments((prev) => prev.filter((a) => a.id !== assignmentId));
+    if (supabase) {
+      runDbWrite('delete assignment', supabase.from('assignments').delete().eq('id', assignmentId));
+    }
     showToast('Assignment removed.', 'info');
   };
 
@@ -404,7 +581,10 @@ export function PortalProvider({ children }) {
   // HOD EVENT APPROVALS & BROADCASTS (Cross-Portal: HOD <-> Student)
   // -------------------------------------------------------------
   const approveEvent = (eventId) => {
+    const approvedAt = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const approvedBy = 'Dr. P. Deepalakshmi (HOD, CSE)';
     let targetName = '';
+
     setEvents((prev) =>
       prev.map((e) => {
         if (e.id === eventId) {
@@ -414,31 +594,42 @@ export function PortalProvider({ children }) {
             approved: true,
             approvalStatus: 'Approved',
             status: 'Upcoming',
-            approvedBy: 'Dr. K. Meenakshi Sundaram (HOD, CSE)',
-            approvedAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+            approvedBy,
+            approvedAt
           };
         }
         return e;
       })
     );
 
-    // Send high-priority notification to Students
-    const notifTitle = `🎉 Event Approved: ${targetName || 'Department Event'}`;
-    const notifMsg = `HOD Dr. K. Meenakshi Sundaram has officially approved the event "${targetName}". It is now open for registration in the Student Portal!`;
-    const newNotif = {
+    if (supabase) {
+      runDbWrite(
+        'approve event',
+        supabase
+          .from('events')
+          .update({
+            approved: true,
+            approval_status: 'Approved',
+            status: 'Upcoming',
+            approved_by: approvedBy,
+            approved_at: approvedAt
+          })
+          .eq('id', eventId)
+      );
+    }
+
+    pushNotification({
       id: `notif-${Date.now()}`,
-      title: notifTitle,
-      message: notifMsg,
+      title: `🎉 Event Approved: ${targetName || 'Department Event'}`,
+      message: `HOD Dr. P. Deepalakshmi has officially approved the event "${targetName}". It is now open for registration in the Student Portal!`,
       category: 'Events',
       date: 'Just now',
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       read: false,
       priority: 'high',
       source: 'HOD'
-    };
-    setNotifications((prev) => [newNotif, ...prev]);
+    });
 
-    // Student activity log
     addCustomActivity(
       'Event Approved by HOD',
       `"${targetName}" approved and live for student registrations`,
@@ -455,15 +646,17 @@ export function PortalProvider({ children }) {
       prev.map((e) => {
         if (e.id === eventId) {
           targetName = e.name;
-          return {
-            ...e,
-            approved: false,
-            approvalStatus: 'Rejected'
-          };
+          return { ...e, approved: false, approvalStatus: 'Rejected' };
         }
         return e;
       })
     );
+    if (supabase) {
+      runDbWrite(
+        'reject event',
+        supabase.from('events').update({ approved: false, approval_status: 'Rejected' }).eq('id', eventId)
+      );
+    }
     showToast(`Event "${targetName}" rejected.`, 'info');
   };
 
@@ -491,14 +684,17 @@ export function PortalProvider({ children }) {
       registeredAt: null,
       approved: data.approved !== undefined ? data.approved : true,
       approvalStatus: data.approved === false ? 'Pending Approval' : 'Approved',
-      approvedBy: 'Dr. K. Meenakshi Sundaram (HOD, CSE)',
+      approvedBy: 'Dr. P. Deepalakshmi (HOD, CSE)',
       approvedAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
     };
 
     setEvents((prev) => [newEvt, ...prev]);
+    if (supabase) {
+      runDbWrite('insert hod event', supabase.from('events').insert(mapEventToDb(newEvt)));
+    }
 
     if (newEvt.approved) {
-      const newNotif = {
+      pushNotification({
         id: `notif-${Date.now()}`,
         title: `🎉 New Event Published: ${newEvt.name}`,
         category: 'Events',
@@ -508,8 +704,7 @@ export function PortalProvider({ children }) {
         read: false,
         priority: 'high',
         source: 'HOD'
-      };
-      setNotifications((prev) => [newNotif, ...prev]);
+      });
 
       addCustomActivity(
         'New Department Event Live',
@@ -561,15 +756,16 @@ export function PortalProvider({ children }) {
     };
 
     setAnnouncements((prev) => [newAnn, ...prev]);
+    if (supabase) {
+      runDbWrite('insert announcement', supabase.from('announcements').insert(mapAnnouncementToDb(newAnn)));
+    }
 
-    // Broadcast notification only when students are in the target audience
     if (resolved.audienceType === 'all' || resolved.audienceType === 'students') {
-      const studentNotif = {
+      pushNotification({
         id: `notif-${Date.now()}`,
         title: `📢 [HOD Circular] ${newAnn.title}`,
         category: 'Department',
         message: newAnn.content,
-        description: newAnn.content,
         date: 'Just now',
         time: formattedTime,
         read: false,
@@ -579,8 +775,7 @@ export function PortalProvider({ children }) {
         audience: audienceLabel,
         audienceType: resolved.audienceType,
         targetYears: resolved.targetYears
-      };
-      setNotifications((prev) => [studentNotif, ...prev]);
+      });
     }
 
     addCustomActivity(
@@ -596,6 +791,9 @@ export function PortalProvider({ children }) {
 
   const deleteHodAnnouncement = (id) => {
     setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+    if (supabase) {
+      runDbWrite('delete announcement', supabase.from('announcements').delete().eq('id', id));
+    }
     showToast('Announcement deleted.', 'info');
   };
 
@@ -623,21 +821,19 @@ export function PortalProvider({ children }) {
         setMobileSidebarOpen,
         toast,
         showToast,
-        // Shared Leave state & actions
         leaves,
         applyLeave,
         updateLeaveStatus,
-        // Shared Assignment state & actions
         assignments,
         createAssignment,
         submitAssignment,
         deleteAssignment,
-        // HOD Event Approval & Broadcast actions
         approveEvent,
         rejectEvent,
         createHodEvent,
         sendHodAnnouncement,
-        deleteHodAnnouncement
+        deleteHodAnnouncement,
+        supabaseStatus
       }}
     >
       {children}
@@ -652,4 +848,3 @@ export function usePortal() {
   }
   return context;
 }
-

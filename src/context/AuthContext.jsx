@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { initialStudentData, studentAccounts, demoCredentials } from '../data/mockData';
+import { supabase } from '../lib/supabase';
+import { mapStudentFromDb, mapStudentToDb } from '../lib/supabaseMappers';
 
 const AuthContext = createContext();
 
@@ -40,6 +42,43 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     localStorage.setItem('klu_student_profile', JSON.stringify(studentProfile));
   }, [studentProfile]);
+
+  // Refresh active student profile from Supabase when logged in as a student
+  useEffect(() => {
+    if (!supabase || currentUser?.role !== 'student' || !currentUser?.registerNumber) return;
+    let active = true;
+    supabase
+      .from('student_profiles')
+      .select('*')
+      .eq('register_number', currentUser.registerNumber)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        const mapped = mapStudentFromDb(data);
+        setStudentProfile(mapped);
+        setCurrentUser((prev) =>
+          prev && prev.role === 'student' && prev.registerNumber === mapped.registerNumber
+            ? {
+                ...prev,
+                name: mapped.name,
+                year: mapped.year,
+                semester: mapped.semester,
+                section: mapped.section,
+                batch: mapped.batch,
+                cgpa: mapped.cgpa,
+                attendance: mapped.attendance,
+                advisor: mapped.advisor,
+                email: mapped.email,
+                avatar: mapped.name ? mapped.name.trim().charAt(0).toUpperCase() : 'S'
+              }
+            : prev
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.role, currentUser?.registerNumber]);
 
   const loginStudent = (registerNumber, password, remember = true) => {
     const cleanReg = (registerNumber || '').trim();
@@ -153,6 +192,15 @@ export function AuthProvider({ children }) {
       // Also update currentUser name if name changed
       if (updatedFields.name && currentUser?.role === 'student') {
         setCurrentUser((u) => ({ ...u, name: updatedFields.name }));
+      }
+      if (supabase && next.registerNumber) {
+        supabase
+          .from('student_profiles')
+          .upsert(mapStudentToDb(next), { onConflict: 'register_number' })
+          .then(({ error }) => {
+            if (error) console.warn('Supabase profile update failed:', error.message);
+          })
+          .catch(() => {});
       }
       return next;
     });

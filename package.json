@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
     "@vitejs/plugin-react": "^6.1.2",
     "lucide-react": "^1.52.0",
     "react": "^19.3.0",
