@@ -403,8 +403,8 @@ export default function CampusAIAssistant() {
     return elements;
   };
 
-  // Only visible after login/signin
-  if (!currentUser) {
+  // Only visible after login/signin for non-HOD roles
+  if (!currentUser || currentUser.role === 'hod') {
     return null;
   }
 

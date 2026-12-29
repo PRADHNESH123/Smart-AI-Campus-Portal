@@ -93,7 +93,6 @@ export default function App() {
     return (
       <>
         <HodDashboardPage />
-        <CampusAIAssistant />
         <Toast />
       </>
     );
