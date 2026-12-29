@@ -14,7 +14,6 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useRouter } from '../../router';
 import UniversityLogo from '../../components/common/UniversityLogo';
-import GoogleSignInButton from '../../components/common/GoogleSignInButton';
 import { demoCredentials } from '../../data/mockData';
 
 export default function StudentLoginPage() {
@@ -366,8 +365,6 @@ export default function StudentLoginPage() {
                 Login to Student Portal
               </button>
             </form>
-
-            <GoogleSignInButton role="student" onError={setErrorMessage} />
 
             {/* Demo Helper Box: All 4 Academic Years */}
             <div

@@ -13,7 +13,6 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useRouter } from '../../router';
 import UniversityLogo from '../../components/common/UniversityLogo';
-import GoogleSignInButton from '../../components/common/GoogleSignInButton';
 import { demoCredentials } from '../../data/mockData';
 
 export default function HodLoginPage() {
@@ -397,8 +396,6 @@ export default function HodLoginPage() {
                 Login to HOD Portal
               </button>
             </form>
-
-            <GoogleSignInButton role="hod" onError={setErrorMessage} />
 
             {/* Demo Helper */}
             <div

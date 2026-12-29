@@ -13,7 +13,6 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useRouter } from '../../router';
 import UniversityLogo from '../../components/common/UniversityLogo';
-import GoogleSignInButton from '../../components/common/GoogleSignInButton';
 import { demoCredentials } from '../../data/mockData';
 
 export default function FacultyLoginPage() {
@@ -306,8 +305,6 @@ export default function FacultyLoginPage() {
                 Login to Faculty Portal
               </button>
             </form>
-
-            <GoogleSignInButton role="faculty" onError={setErrorMessage} />
 
             {/* Demo Helper */}
             <div
