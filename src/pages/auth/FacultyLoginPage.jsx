@@ -135,7 +135,7 @@ export default function FacultyLoginPage() {
             >
               <Briefcase size={28} color="#ffffff" />
             </div>
-            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>Faculty Portal Login</h2>
+            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>Faculty Portal Login</h2>
             <p style={{ fontSize: '0.85rem', color: 'rgba(255, 255, 255, 0.85)', marginTop: '0.35rem' }}>
               Academic Staff & Faculty Authentication
             </p>

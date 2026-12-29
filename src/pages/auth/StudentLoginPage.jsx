@@ -179,7 +179,7 @@ export default function StudentLoginPage() {
                 }}
               />
             </div>
-            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>Student Portal Login</h2>
+            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>Student Portal Login</h2>
             <p style={{ fontSize: '0.85rem', color: 'rgba(255, 255, 255, 0.8)', marginTop: '0.35rem' }}>
               Sign in with your university register number
             </p>

@@ -84,35 +84,29 @@ export function AuthProvider({ children }) {
     const cleanReg = (registerNumber || '').trim();
     const cleanPass = (password || '').trim();
 
-    // Verify credentials - accept demo or matching register number
     if (!cleanReg || !cleanPass) {
       return { success: false, message: 'Please enter both Register Number and Password.' };
     }
 
-    if (cleanPass.length < 4) {
-      return { success: false, message: 'Password must be at least 4 characters.' };
-    }
-
-    // Match against year-specific demo student accounts (1st - 4th Year)
+    // Match against registered year-specific student accounts (1st - 4th Year)
     const matchedAccount = studentAccounts.find(
       (acc) => acc.registerNumber.toLowerCase() === cleanReg.toLowerCase()
     );
 
-    let nextProfile;
-    if (matchedAccount) {
-      // Omit password field from stored profile
-      const { password: _pw, ...profileFields } = matchedAccount;
-      nextProfile =
-        studentProfile?.registerNumber === matchedAccount.registerNumber
-          ? { ...profileFields, ...studentProfile, year: matchedAccount.year, semester: matchedAccount.semester }
-          : profileFields;
-    } else {
-      nextProfile = {
-        ...studentProfile,
-        registerNumber: cleanReg,
-        studentId: cleanReg
-      };
+    if (!matchedAccount) {
+      return { success: false, message: 'Invalid Register Number. Please check your university credentials.' };
     }
+
+    if (cleanPass !== matchedAccount.password) {
+      return { success: false, message: 'Incorrect password. Please try again.' };
+    }
+
+    // Omit password field from stored profile
+    const { password: _pw, ...profileFields } = matchedAccount;
+    const nextProfile =
+      studentProfile?.registerNumber === matchedAccount.registerNumber
+        ? { ...profileFields, ...studentProfile, year: matchedAccount.year, semester: matchedAccount.semester }
+        : profileFields;
 
     setStudentProfile(nextProfile);
 
@@ -147,9 +141,16 @@ export function AuthProvider({ children }) {
       return { success: false, message: 'Please enter Faculty ID and Password.' };
     }
 
+    if (
+      cleanId.toLowerCase() !== demoCredentials.faculty.facultyId.toLowerCase() ||
+      cleanPass !== demoCredentials.faculty.password
+    ) {
+      return { success: false, message: 'Invalid Faculty ID or Password.' };
+    }
+
     const userObj = {
       role: 'faculty',
-      facultyId: cleanId,
+      facultyId: demoCredentials.faculty.facultyId,
       name: demoCredentials.faculty.name,
       department: demoCredentials.faculty.department,
       designation: demoCredentials.faculty.designation,
@@ -168,9 +169,16 @@ export function AuthProvider({ children }) {
       return { success: false, message: 'Please enter HOD ID and Password.' };
     }
 
+    if (
+      cleanId.toLowerCase() !== demoCredentials.hod.hodId.toLowerCase() ||
+      cleanPass !== demoCredentials.hod.password
+    ) {
+      return { success: false, message: 'Invalid HOD ID or Password.' };
+    }
+
     const userObj = {
       role: 'hod',
-      hodId: cleanId,
+      hodId: demoCredentials.hod.hodId,
       name: demoCredentials.hod.name,
       department: demoCredentials.hod.department,
       designation: demoCredentials.hod.designation,

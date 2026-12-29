@@ -165,7 +165,7 @@ export default function HodLoginPage() {
             >
               <ShieldCheck size={28} color="#ffffff" />
             </div>
-            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>HOD Portal Login</h2>
+            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>HOD Portal Login</h2>
             <p style={{ fontSize: '0.85rem', color: 'rgba(255, 255, 255, 0.85)', marginTop: '0.35rem' }}>
               Head of Department Academic Portal
             </p>
